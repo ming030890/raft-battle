@@ -19,6 +19,7 @@ npm run dev        # Start local Vite dev server
 npm run typecheck  # TypeScript strict check
 npm test           # Run Node physics & engine unit tests
 npm run balance    # Run headless round-robin balance & symmetry suite
+npm run replay -- <code|url|stage> <stage|all> [--events] [--every 2] [--at 12,18]
 npm run build      # Build standalone single-file bundle in dist/
 npm run test:e2e   # Run Playwright portrait E2E tests
 ```
