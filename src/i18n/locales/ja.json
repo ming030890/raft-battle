@@ -124,15 +124,12 @@
   },
   "dock": {
     "title": "マイいかだ",
-    "savedTab": "保存済み ({{count}})",
-    "startersTab": "スターター",
     "newRaft": "+ 新しいいかだ",
     "save": "保存",
     "active": "使用中",
     "use": "使う",
     "rename": "名前変更",
-    "delete": "削除",
-    "loadStarter": "読み込む"
+    "delete": "削除"
   },
   "share": {
     "titles": {
@@ -157,7 +154,6 @@
     "chooseRaftBattle": "いかだを選んでバトル！",
     "saveCopy": "マイいかだにコピー保存",
     "pickHint": "{{name}} と戦ういかだを選んでください：",
-    "starterSuffix": "{{label}}（スターター）",
     "challengeMessage": "タイニーいかだバトルで私の「{{name}}」を沈められる？\nフレンド対戦にこのコードを貼り付けてね：{{code}}",
     "errors": {
       "empty": "コード、招待文、またはリンクを貼り付けてください。",
@@ -283,24 +279,6 @@
       "name": "提督の旗艦",
       "difficulty": "ボス",
       "tagline": "衝角・盾・騎士・爆弾兵・柵付き大砲まで全戦術を詰め込んだ最強艦！"
-    }
-  },
-  "starters": {
-    "Storm Raiders": {
-      "label": "ストームレイダーズ",
-      "sub": "衝角・騎士・弓兵・爆弾兵と柵のバランス編成"
-    },
-    "Boarding Rush": {
-      "label": "乗り込みラッシュ",
-      "sub": "前衛剣士・騎士と船首の衝角"
-    },
-    "Artillery Fortress": {
-      "label": "砲撃フォートレス",
-      "sub": "柵で支えた双大砲＆弓兵"
-    },
-    "Blast Trap": {
-      "label": "爆風トラップ",
-      "sub": "ポップコーン爆弾兵と壁トラップ"
     }
   }
 }

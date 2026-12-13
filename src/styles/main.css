@@ -935,29 +935,6 @@ body {
   font-weight: 900;
 }
 
-.modal-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-.tab-btn {
-  padding: 7px 10px;
-  border-radius: 12px;
-  border: 2px solid #43322c;
-  background: #f5ebd8;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 800;
-  color: #5b453b;
-  cursor: pointer;
-}
-
-.tab-btn.active {
-  background: #ffd866;
-  color: #43322c;
-}
-
 .dock-list {
   overflow-y: auto;
   display: flex;
@@ -1165,10 +1142,6 @@ body {
   cursor: pointer;
   font-family: inherit;
   color: #43322c;
-}
-
-.pick-row.starter {
-  background: #fff5df;
 }
 
 .pick-info {

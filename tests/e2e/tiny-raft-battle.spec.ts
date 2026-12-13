@@ -99,7 +99,7 @@ test('3. Deep-link TR1 challenger flow into portrait ocean battle and outcome', 
 
   await page.click('#challenger-btn-pick');
   await expect(page.locator('#share-view-pick')).toBeVisible();
-  await page.click('#pick-starter-0');
+  await page.click('#pick-raft-0');
 
   await expect(page.locator('#screen-battle')).toBeVisible();
 
@@ -123,9 +123,12 @@ test('3. Deep-link TR1 challenger flow into portrait ocean battle and outcome', 
 
 test('4. Single-play determinism regression: first win + mid-battle Mute never restarts battle', async ({ page }) => {
   const errors = trackRuntimeErrors(page);
-  await page.goto('/');
-  await page.click('#btn-menu-play');
-  await page.click('#opp-card-1'); // Default starter beats Stage 1 Boarding Rush
+  // Import a full 700g counter-raft (Admiral's Flagship) that beats Stage 1 Boarding Rush
+  const code = encodeRaftBuild(PRESETS[7]);
+  await page.goto(`/#c=${code}&n=Counter%20Raft`);
+  await expect(page.locator('#share-view-challenger')).toBeVisible();
+  await page.click('#challenger-btn-import');
+  await expect(page.locator('#screen-workshop')).toBeVisible();
   await page.click('#ws-btn-fight');
   await expect(page.locator('#screen-battle')).toBeVisible();
 

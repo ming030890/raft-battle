@@ -44,6 +44,11 @@ test('All 8 rival raft presets validate at exact 700g budget with open boarding 
     assert.equal(getPresetByIdOrStage(p.stage), p);
     assert.equal(getPresetByIdOrStage(p.id), p);
   }
+  const defaultVal = validateRaftBuild(DEFAULT_PLAYER_RAFT);
+  assert.equal(defaultVal.valid, true);
+  assert.ok(defaultVal.spent < BUDGET, 'Default player raft should leave budget for exploration');
+  assert.equal(DEFAULT_PLAYER_RAFT.rails.length, 0);
+  assert.equal(DEFAULT_PLAYER_RAFT.ram, null);
 });
 
 test('Validation enforces Cabin, budget, no overlap, side/rear Rails, max 1 Ram, and open boarding route', () => {
@@ -260,7 +265,6 @@ test('DockStore, ProgressStore, and SettingsStore persist Tiny Raft Battle state
 test('i18next covers all 6 requested locales with concise number-free soldier descriptions', async () => {
   const { LOCALE_OPTIONS, RESOURCES, i18next, resolveLocale } = await import('../src/i18n/index.ts');
   const { SOLDIER_TYPES, WORKSHOP_TOOLS } = await import('../src/config/rules.ts');
-  const { QUICK_STARTERS } = await import('../src/config/content.ts');
 
   const expectedLocales = ['en', 'zh-TW', 'zh-CN', 'ja', 'ko', 'de'] as const;
   assert.deepEqual(
@@ -285,9 +289,6 @@ test('i18next covers all 6 requested locales with concise number-free soldier de
     }
     for (const preset of PRESETS) {
       assert.ok(t(`presets.${preset.id}.name`) && t(`presets.${preset.id}.tagline`), `Missing preset copy for ${loc}.${preset.id}`);
-    }
-    for (const starter of QUICK_STARTERS) {
-      assert.ok(t(`starters.${starter.label}.label`) && t(`starters.${starter.label}.sub`), `Missing starter copy for ${loc}.${starter.label}`);
     }
   }
 

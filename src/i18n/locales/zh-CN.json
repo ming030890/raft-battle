@@ -124,15 +124,12 @@
   },
   "dock": {
     "title": "我的木筏",
-    "savedTab": "已保存 ({{count}})",
-    "startersTab": "预设模板",
     "newRaft": "+ 新建木筏",
     "save": "保存",
     "active": "使用中",
     "use": "选用",
     "rename": "改名",
-    "delete": "删除",
-    "loadStarter": "载入模板"
+    "delete": "删除"
   },
   "share": {
     "titles": {
@@ -156,8 +153,7 @@
     "incomingRival": "来袭对手",
     "chooseRaftBattle": "选船开打！",
     "saveCopy": "存一份到我的木筏",
-    "pickHint": "选择你保存的木筏或快速模板来迎战 {{name}}：",
-    "starterSuffix": "{{label}}（模板）",
+    "pickHint": "选择你保存的木筏来迎战 {{name}}：",
     "challengeMessage": "你的Q萌船员能击沉我的「{{name}}」吗？来《小小木筏大乱斗》一决高下！\n将此代码粘贴到「好友对决」：{{code}}",
     "errors": {
       "empty": "请先粘贴木筏代码、邀请文本或挑战链接。",
@@ -283,24 +279,6 @@
       "name": "提督旗舰",
       "difficulty": "首领",
       "tagline": "全能王牌阵：撞角、重盾、骑士、炸弹兵与护栏大炮齐上阵！"
-    }
-  },
-  "starters": {
-    "Storm Raiders": {
-      "label": "风暴突击队",
-      "sub": "均衡配置：撞角、骑士、弓手、炸弹兵与护栏"
-    },
-    "Boarding Rush": {
-      "label": "登船突袭",
-      "sub": "前排剑士、骑士配船首撞角"
-    },
-    "Artillery Fortress": {
-      "label": "重炮堡垒",
-      "sub": "护栏支撑双大炮与弓手火力网"
-    },
-    "Blast Trap": {
-      "label": "爆破陷阱阵",
-      "sub": "爆米花炸弹兵与拒马漏斗阵"
     }
   }
 }

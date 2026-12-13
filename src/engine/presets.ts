@@ -222,11 +222,18 @@ export const PRESETS: PresetRaft[] = [
   }
 ];
 
+// Simple starter formation (310g spent, leaving 390g for players to explore and customize)
 export const DEFAULT_PLAYER_RAFT: RaftBuild = {
   name: 'My First Raft',
-  deck: PRESETS[7].deck.map((it) => ({ ...it })),
-  rails: PRESETS[7].rails.map((r) => ({ ...r })),
-  ram: PRESETS[7].ram ? { ...PRESETS[7].ram } : null
+  deck: [
+    { type: 'swordsman', col: 1, row: 0 },
+    { type: 'shield', col: 2, row: 0 },
+    { type: 'swordsman', col: 3, row: 0 },
+    { type: 'archer', col: 2, row: 2 },
+    { type: 'cabin', col: 2, row: 3 }
+  ],
+  rails: [],
+  ram: null
 };
 
 export function getPresetByIdOrStage(idOrStage: string | number): PresetRaft | null {

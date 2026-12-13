@@ -339,14 +339,6 @@ export function App() {
                 sfx.playRemove();
               }
             }}
-            onLoadStarter={(starter) => {
-              workshop.loadBuild(starter);
-              dock.saveActiveBuild(starter, { markCustom: true });
-              syncDock();
-              setWorkshopRev((r) => r + 1);
-              sfx.playPlace();
-              setScreen('workshop');
-            }}
           />
         )}
 

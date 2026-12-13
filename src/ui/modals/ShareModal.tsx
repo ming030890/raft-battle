@@ -1,6 +1,5 @@
 import { h } from 'preact';
 import { useMemo, useState } from 'preact/hooks';
-import { QUICK_STARTERS } from '../../config/content.ts';
 import {
   buildRaftShareUrl,
   encodeRaftBuild,
@@ -205,11 +204,12 @@ export function ShareModal({
           <div className="share-body" id="share-view-pick">
             <p className="share-hint">{t('share.pickHint', { name: challenge.name })}</p>
             <div className="pick-list">
-              {savedRafts.map((raft) => (
+              {savedRafts.map((raft, idx) => (
                 <button
                   key={raft.id}
                   type="button"
                   className="pick-row"
+                  id={`pick-raft-${idx}`}
                   onClick={() => {
                     onBattleWithRaft(raft, challenge);
                     onClose();
@@ -222,28 +222,6 @@ export function ShareModal({
                   </div>
                 </button>
               ))}
-              {QUICK_STARTERS.slice(0, 2).map((st, idx) => {
-                const label = t(`starters.${st.label}.label`, { defaultValue: st.label });
-                const sub = t(`starters.${st.label}.sub`, { defaultValue: st.sub });
-                return (
-                  <button
-                    key={st.label}
-                    type="button"
-                    className="pick-row starter"
-                    id={`pick-starter-${idx}`}
-                    onClick={() => {
-                      onBattleWithRaft(st.build, challenge);
-                      onClose();
-                    }}
-                  >
-                    <RaftThumb build={st.build} width={60} height={52} team={0} />
-                    <div className="pick-info">
-                      <strong>{t('share.starterSuffix', { label })}</strong>
-                      <span>{sub}</span>
-                    </div>
-                  </button>
-                );
-              })}
             </div>
           </div>
         )}

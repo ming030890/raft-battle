@@ -124,15 +124,12 @@
   },
   "dock": {
     "title": "Meine Flöße",
-    "savedTab": "Gespeichert ({{count}})",
-    "startersTab": "Vorlagen",
     "newRaft": "+ Neues Floß",
     "save": "Speichern",
     "active": "AKTIV",
     "use": "Wählen",
     "rename": "Umbenennen",
-    "delete": "Löschen",
-    "loadStarter": "Vorlage laden"
+    "delete": "Löschen"
   },
   "share": {
     "titles": {
@@ -156,8 +153,7 @@
     "incomingRival": "HERAUSFORDERER",
     "chooseRaftBattle": "Floß wählen & kämpfen!",
     "saveCopy": "Kopie in Meine Flöße speichern",
-    "pickHint": "Wähle ein gespeichertes Floß oder eine Vorlage gegen {{name}}:",
-    "starterSuffix": "{{label}} (Vorlage)",
+    "pickHint": "Wähle ein gespeichertes Floß gegen {{name}}:",
     "challengeMessage": "Kann deine Crew mein „{{name}}“ in Tiny Raft Battle versenken?\nFüge diesen Code bei Freundesduell ein: {{code}}",
     "errors": {
       "empty": "Füge zuerst einen Floß-Code, Einladungstext oder Link ein.",
@@ -283,24 +279,6 @@
       "name": "Admirals-Flaggschiff",
       "difficulty": "Boss",
       "tagline": "Alle Taktiken vereint: Ramme, Schild-Tank, Ritter, Bomber & abgestützte Kanone!"
-    }
-  },
-  "starters": {
-    "Storm Raiders": {
-      "label": "Sturm-Plünderer",
-      "sub": "Ausgewogen: Ramme, Ritter, Schützen & Bomber mit Relings"
-    },
-    "Boarding Rush": {
-      "label": "Enter-Sturm",
-      "sub": "Front-Fechter, Ritter & Rammbock"
-    },
-    "Artillery Fortress": {
-      "label": "Artillerie-Festung",
-      "sub": "Reling-gestützte Zwillingskanonen & Schützen"
-    },
-    "Blast Trap": {
-      "label": "Sprengfalle",
-      "sub": "Popcorn-Bomber & Barrikaden-Trichter"
     }
   }
 }

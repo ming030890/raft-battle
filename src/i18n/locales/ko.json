@@ -124,15 +124,12 @@
   },
   "dock": {
     "title": "내 뗏목",
-    "savedTab": "저장됨 ({{count}})",
-    "startersTab": "스타터",
     "newRaft": "+ 새 뗏목",
     "save": "저장",
     "active": "사용 중",
     "use": "선택",
     "rename": "이름 변경",
-    "delete": "삭제",
-    "loadStarter": "불러오기"
+    "delete": "삭제"
   },
   "share": {
     "titles": {
@@ -157,7 +154,6 @@
     "chooseRaftBattle": "뗏목 고르고 배틀!",
     "saveCopy": "내 뗏목에 복사 저장",
     "pickHint": "{{name}}와 대결할 뗏목을 선택하세요:",
-    "starterSuffix": "{{label}} (스타터)",
     "challengeMessage": "타이니 뗏목 배틀에서 내 \"{{name}}\"을 침몰시킬 수 있을까?\n친구 대결에 이 코드를 붙여넣어 봐: {{code}}",
     "errors": {
       "empty": "먼저 뗏목 코드, 초대 문구 또는 링크를 붙여넣으세요.",
@@ -283,24 +279,6 @@
       "name": "제독의 기함",
       "difficulty": "보스",
       "tagline": "충각·방패·기사·폭탄병·난간 대포까지 모든 전술을 총동원한 최강 기함!"
-    }
-  },
-  "starters": {
-    "Storm Raiders": {
-      "label": "폭풍 약탈단",
-      "sub": "충각, 기사, 궁수, 폭탄병과 난간의 균형 조합"
-    },
-    "Boarding Rush": {
-      "label": "승선 러시",
-      "sub": "전방 검사, 기사 & 뱃머리 충각"
-    },
-    "Artillery Fortress": {
-      "label": "포격 요새",
-      "sub": "난간 지지 쌍대포 & 궁수"
-    },
-    "Blast Trap": {
-      "label": "폭발 함정",
-      "sub": "팝콘 폭탄병 & 바리케이드 유도진"
     }
   }
 }

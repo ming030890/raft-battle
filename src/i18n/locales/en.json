@@ -124,15 +124,12 @@
   },
   "dock": {
     "title": "My Rafts",
-    "savedTab": "Saved ({{count}})",
-    "startersTab": "Starter Rafts",
     "newRaft": "+ New Raft",
     "save": "Save",
     "active": "ACTIVE",
     "use": "Use",
     "rename": "Rename",
-    "delete": "Delete",
-    "loadStarter": "Load Starter"
+    "delete": "Delete"
   },
   "share": {
     "titles": {
@@ -156,8 +153,7 @@
     "incomingRival": "INCOMING RIVAL",
     "chooseRaftBattle": "Choose Raft & Battle!",
     "saveCopy": "Save Copy to My Rafts",
-    "pickHint": "Pick one of your saved rafts or a quick starter to duel {{name}}:",
-    "starterSuffix": "{{label}} (Starter)",
+    "pickHint": "Pick one of your saved rafts to duel {{name}}:",
     "challengeMessage": "Can your chibi crew sink my \"{{name}}\" in Tiny Raft Battle?\nPaste this code into Friend Duel: {{code}}",
     "errors": {
       "empty": "Paste a raft code, invite text, or challenge link first.",
@@ -283,24 +279,6 @@
       "name": "Admiral's Flagship",
       "difficulty": "Boss",
       "tagline": "Every tactic combined: Battering Ram, Shield tank, Knight charger, Bomber & braced Cannon!"
-    }
-  },
-  "starters": {
-    "Storm Raiders": {
-      "label": "Storm Raiders",
-      "sub": "Balanced Ram, Knight, Archers & Bomber with Rails"
-    },
-    "Boarding Rush": {
-      "label": "Boarding Rush",
-      "sub": "Frontline Swordsmen, Knights & Battering Ram"
-    },
-    "Artillery Fortress": {
-      "label": "Artillery Fortress",
-      "sub": "Rail-braced twin Cannons & Archers"
-    },
-    "Blast Trap": {
-      "label": "Blast Trap",
-      "sub": "Triple Popcorn Bombers & Barricade funnel"
     }
   }
 }
