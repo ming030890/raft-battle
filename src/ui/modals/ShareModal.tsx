@@ -27,7 +27,7 @@ interface ShareModalProps {
   incomingChallenge: IncomingChallenge | null;
   onClose: () => void;
   onChallengeFound: (challenge: IncomingChallenge) => void;
-  onBattleWithRaft: (playerRaft: RaftBuild, opponent: IncomingChallenge) => void;
+  onBattleWithRaft: (playerRaft: SavedRaft, opponent: IncomingChallenge) => void;
   onImportAsOwn: (build: RaftBuild, name: string) => void;
 }
 

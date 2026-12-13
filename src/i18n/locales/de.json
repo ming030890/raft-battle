@@ -92,6 +92,10 @@
     "invalidRam": "Setze die Ramme an eine vordere Bahn."
   },
   "battle": {
+    "cabinHp": "Kabinen-LP",
+    "previousHp": "Vorherige LP",
+    "overboard": "Über Bord",
+    "survivors": "Überlebende",
     "phases": {
       "approach": "Anlauf",
       "contact": "Entern",

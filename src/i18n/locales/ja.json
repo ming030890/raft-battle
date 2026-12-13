@@ -92,6 +92,10 @@
     "invalidRam": "衝角は前のフチのレーンに付けてね。"
   },
   "battle": {
+    "cabinHp": "船室のHP",
+    "previousHp": "前回のHP",
+    "overboard": "落水した人数",
+    "survivors": "生き残り",
     "phases": {
       "approach": "接近",
       "contact": "接舷",

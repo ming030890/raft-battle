@@ -92,6 +92,10 @@
     "invalidRam": "Mount the Ram on a front-edge lane."
   },
   "battle": {
+    "cabinHp": "Cabin HP",
+    "previousHp": "Previous HP",
+    "overboard": "Overboard",
+    "survivors": "Survivors",
     "phases": {
       "approach": "Approach",
       "contact": "Boarding",

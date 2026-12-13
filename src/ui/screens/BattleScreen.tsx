@@ -10,6 +10,8 @@ import { IconPause, IconPlay, IconReplay, IconShare, IconSkip, IconSound } from 
 
 interface BattleScreenProps {
   battleKey: number;
+  previousResult?: SimResult;
+  onFinish: (result: SimResult) => void;
   playerBuild: RaftBuild;
   opponent: OpponentSource;
   hasNextStage: boolean;
@@ -37,6 +39,8 @@ interface HudState {
 
 export function BattleScreen({
   battleKey,
+  previousResult,
+  onFinish,
   playerBuild,
   opponent,
   hasNextStage,
@@ -53,7 +57,6 @@ export function BattleScreen({
   const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const simRef = useRef<RaftSimulation | null>(null);
-  const rendererRef = useRef<RaftBattleRenderer | null>(null);
 
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
@@ -63,6 +66,8 @@ export function BattleScreen({
   speedRef.current = speed;
 
   // Keep latest callbacks & frozen props in refs so [battleKey] is the ONLY simulation restart dependency!
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
   const onMarkBeatenRef = useRef(onMarkBeaten);
   onMarkBeatenRef.current = onMarkBeaten;
   const sfxRef = useRef(sfx);
@@ -101,7 +106,6 @@ export function BattleScreen({
     const sim = new RaftSimulation(pBuild, enemyBuild);
     simRef.current = sim;
     const renderer = new RaftBattleRenderer(canvas);
-    rendererRef.current = renderer;
 
     setPaused(false);
     pausedRef.current = false;
@@ -167,6 +171,7 @@ export function BattleScreen({
       if (finishedHandled) return;
       finishedHandled = true;
       const res = sim.runToCompletion();
+      onFinishRef.current(res);
       const snap = sim.getSnapshot();
       setHud({
         blueHp: Math.max(0, Math.round(snap.cabins[0]?.hp ?? 0)),
@@ -235,7 +240,6 @@ export function BattleScreen({
     return () => {
       cancelAnimationFrame(rafId);
       simRef.current = null;
-      rendererRef.current = null;
     };
   }, [battleKey]);
 
@@ -243,29 +247,8 @@ export function BattleScreen({
     const sim = simRef.current;
     if (!sim || sim.status !== 'running') return;
     sfx.playUiClick();
-    const res = sim.runToCompletion();
-    const snap = sim.getSnapshot();
-    rendererRef.current?.render(snap, 0.016);
-    setHud({
-      blueHp: Math.max(0, Math.round(snap.cabins[0]?.hp ?? 0)),
-      blueMax: snap.cabins[0]?.maxHp ?? 300,
-      redHp: Math.max(0, Math.round(snap.cabins[1]?.hp ?? 0)),
-      redMax: snap.cabins[1]?.maxHp ?? 300,
-      time: snap.time,
-      phase: snap.phase,
-      collisions: snap.collisionCount,
-      result: res
-    });
-    if (res.winner === 'team0') {
-      sfx.playVictory();
-      if (opponent.kind === 'preset') {
-        onMarkBeaten(opponent.id);
-      }
-    } else if (res.winner === 'team1') {
-      sfx.playDefeat();
-    } else {
-      sfx.playDraw();
-    }
+    // Next animation frame renders the final snapshot and runs finishOnce.
+    sim.runToCompletion();
   };
 
   const cycleSpeed = () => {
@@ -344,6 +327,40 @@ export function BattleScreen({
                   : t('battle.draw')}
             </h2>
             <p className="outcome-reason">{translateOutcomeReason(hud.result, t)}</p>
+
+            <table className="duel-stats">
+              <thead>
+                <tr>
+                  <th />
+                  <th scope="col">{t('common.you')}</th>
+                  <th scope="col">{getOpponentDisplayName(opponent, t)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">{t('battle.cabinHp')}</th>
+                  <td>{hud.result.cabinHp[0]}</td>
+                  <td>{hud.result.cabinHp[1]}</td>
+                </tr>
+                {previousResult && (
+                  <tr className="previous-hp">
+                    <th scope="row">{t('battle.previousHp')}</th>
+                    <td>{previousResult.cabinHp[0]}</td>
+                    <td>{previousResult.cabinHp[1]}</td>
+                  </tr>
+                )}
+                <tr>
+                  <th scope="row">{t('battle.overboard')}</th>
+                  <td>{hud.result.overboardCount[0]}</td>
+                  <td>{hud.result.overboardCount[1]}</td>
+                </tr>
+                <tr>
+                  <th scope="row">{t('battle.survivors')}</th>
+                  <td>{hud.result.aliveSoldiers[0]}</td>
+                  <td>{hud.result.aliveSoldiers[1]}</td>
+                </tr>
+              </tbody>
+            </table>
 
             <div className="outcome-actions">
               {hud.result.winner === 'team0' && hasNextStage && (

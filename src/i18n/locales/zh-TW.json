@@ -92,6 +92,10 @@
     "invalidRam": "請把撞角裝在前排船頭的位置。"
   },
   "battle": {
+    "cabinHp": "船艙生命值",
+    "previousHp": "上局生命值",
+    "overboard": "落水人數",
+    "survivors": "倖存人數",
     "phases": {
       "approach": "逼近",
       "contact": "接舷",

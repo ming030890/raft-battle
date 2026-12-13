@@ -92,6 +92,10 @@
     "invalidRam": "충각은 앞쪽 가장자리 줄에 달아 주세요."
   },
   "battle": {
+    "cabinHp": "선실 체력",
+    "previousHp": "이전 선실 체력",
+    "overboard": "낙수 인원",
+    "survivors": "생존자",
     "phases": {
       "approach": "접근",
       "contact": "접현",

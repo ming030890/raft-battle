@@ -1,9 +1,9 @@
 import { h } from 'preact';
 import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import { SoundManager } from '../audio/sfx.ts';
-import { parseRaftShareInput, summarizeRaftBuild } from '../engine/buildCode.ts';
+import { encodeRaftBuild, parseRaftShareInput, summarizeRaftBuild } from '../engine/buildCode.ts';
 import { DEFAULT_PLAYER_RAFT, PRESETS } from '../engine/presets.ts';
-import type { OpponentSource, PresetRaft, RaftBuild } from '../engine/types.ts';
+import type { OpponentSource, PresetRaft, RaftBuild, SimResult } from '../engine/types.ts';
 import { i18next, syncSystemLocaleIfAuto, useTranslation } from '../i18n/index.ts';
 import { DockStore } from '../storage/garageStore.ts';
 import { ProgressStore } from '../storage/progressStore.ts';
@@ -20,6 +20,7 @@ type ScreenId = 'menu' | 'opponents' | 'workshop' | 'battle';
 
 interface BattleSession {
   key: number;
+  previousResult?: SimResult;
   playerBuild: RaftBuild;
   opponent: OpponentSource;
 }
@@ -68,6 +69,7 @@ export function App() {
   const [workshopRev, setWorkshopRev] = useState(0);
   const [opponent, setOpponent] = useState<OpponentSource>(() => presetToSource(PRESETS[0]));
   const [battleSession, setBattleSession] = useState<BattleSession | null>(null);
+  const lastDuelRef = useRef<{ opponentId: string; playerCode: string; result: SimResult } | null>(null);
   const battleSeqRef = useRef(1);
 
   const [dockOpen, setDockOpen] = useState(false);
@@ -91,6 +93,19 @@ export function App() {
     setRafts([...dock.getRafts()]);
     setActiveRaftId(dock.getActiveRaft()?.id ?? null);
   }, [dock]);
+
+  const selectRaft = useCallback(
+    (id: string) => {
+      const target = dock.selectRaft(id);
+      if (target) {
+        workshop.loadBuild(target);
+        syncDock();
+        setWorkshopRev((r) => r + 1);
+      }
+      return target;
+    },
+    [dock, workshop, syncDock]
+  );
 
   // Parse incoming deep link #c=TR1-...&n=...
   useEffect(() => {
@@ -136,9 +151,15 @@ export function App() {
 
   const launchBattle = useCallback((pBuild: RaftBuild, opp: OpponentSource) => {
     const nextKey = battleSeqRef.current++;
+    const last = lastDuelRef.current;
+    const previousResult =
+      last && last.opponentId === opp.id && last.playerCode !== encodeRaftBuild(pBuild)
+        ? last.result
+        : undefined;
     setOpponent(opp);
     setBattleSession({
       key: nextKey,
+      previousResult,
       playerBuild: cloneRaft(pBuild),
       opponent: opp
     });
@@ -158,8 +179,8 @@ export function App() {
   const handleReplay = useCallback(() => {
     if (!battleSession) return;
     sfx.playUiClick();
-    launchBattle(battleSession.playerBuild, battleSession.opponent);
-  }, [battleSession, launchBattle, sfx]);
+    setBattleSession((prev) => (prev ? { ...prev, key: battleSeqRef.current++ } : null));
+  }, [battleSession, sfx]);
 
   const handleMarkBeaten = useCallback(
     (id: string) => {
@@ -261,6 +282,14 @@ export function App() {
         {screen === 'battle' && battleSession && (
           <BattleScreen
             battleKey={battleSession.key}
+            previousResult={battleSession.previousResult}
+            onFinish={(result) => {
+              lastDuelRef.current = {
+                opponentId: battleSession.opponent.id,
+                playerCode: encodeRaftBuild(battleSession.playerBuild),
+                result
+              };
+            }}
             playerBuild={battleSession.playerBuild}
             opponent={battleSession.opponent}
             hasNextStage={hasNextStage}
@@ -294,13 +323,7 @@ export function App() {
               setDockOpen(false);
             }}
             onSelect={(id) => {
-              const target = dock.selectRaft(id);
-              if (target) {
-                workshop.loadBuild(target);
-                syncDock();
-                setWorkshopRev((r) => r + 1);
-                sfx.playPlace();
-              }
+              if (selectRaft(id)) sfx.playPlace();
             }}
             onCreateNew={() => {
               const res = dock.createRaft({
@@ -345,7 +368,7 @@ export function App() {
         {shareState.open && (
           <ShareModal
             initialMode={shareState.mode}
-            playerBuild={workshop.build}
+            playerBuild={screen === 'battle' && battleSession ? battleSession.playerBuild : workshop.build}
             savedRafts={rafts}
             incomingChallenge={shareState.challenge}
             onClose={() => {
@@ -357,11 +380,13 @@ export function App() {
               setShareState((s) => ({ ...s, challenge }));
             }}
             onBattleWithRaft={(chosenRaft, challenge) => {
+              if (chosenRaft.id !== activeRaftId && !selectRaft(chosenRaft.id)) return;
+              const oppId = `code-${challenge.code}`;
               const oppSource: OpponentSource = {
                 kind: 'code',
-                id: `code-${challenge.code.slice(0, 12)}`,
+                id: oppId,
                 data: {
-                  id: `code-${challenge.code.slice(0, 12)}`,
+                  id: oppId,
                   name: challenge.name,
                   tagline: summarizeRaftBuild(challenge.build).summaryText,
                   deck: challenge.build.deck,
