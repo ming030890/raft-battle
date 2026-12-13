@@ -7,9 +7,14 @@ export interface MascotDrawOpts {
   mood?: MascotMood;
   time?: number;
   hpRatio?: number;
+  facingX?: number;
   facingY?: number;
+  vx?: number;
+  vy?: number;
   charging?: boolean;
   hitFlash?: number;
+  attackFlash?: number;
+  blockFlash?: number;
   showHpBar?: boolean;
 }
 
@@ -168,17 +173,41 @@ export function drawSoldierMascot(
   const mood = opts.mood ?? 'idle';
   const t = opts.time ?? 0;
   const hitFlash = opts.hitFlash ?? 0;
+  const atk = opts.attackFlash ?? (mood === 'attack' ? 0.16 : 0);
+  const blk = opts.blockFlash ?? (mood === 'block' ? 0.16 : 0);
+  const vx = opts.vx ?? 0;
   const dir = opts.facingY !== undefined ? (opts.facingY < 0 ? -1 : 1) : team === 0 ? -1 : 1;
-  const bob = mood === 'panic' ? Math.sin(t * 24) * size * 0.05 : Math.sin(t * 5.2 + x * 0.07) * size * 0.03;
+  const bobPhase = t * 5.4 + x * 0.07;
+  const bob = mood === 'panic' ? Math.sin(t * 24) * size * 0.055 : Math.sin(bobPhase) * size * 0.028;
+
+  // Squash & stretch: gentle breathing + attack lunge + hit recoil
+  let scaleX = 1 + Math.sin(bobPhase) * 0.028;
+  let scaleY = 1 - Math.sin(bobPhase) * 0.028;
+  let lungeY = 0;
+  if (atk > 0.01) {
+    const k = Math.min(1, atk * 5.5);
+    scaleX *= 1 - 0.07 * k;
+    scaleY *= 1 + 0.08 * k;
+    lungeY = dir * size * 0.065 * k;
+  }
+  if (hitFlash > 0.01) {
+    const h = Math.min(1, hitFlash * 4.5);
+    scaleX *= 1 + 0.14 * h;
+    scaleY *= 1 - 0.12 * h;
+  }
+  const lean = Math.max(-0.22, Math.min(0.22, vx * 0.055));
 
   ctx.save();
-  ctx.translate(x, y + bob);
+  ctx.translate(x, y + bob + lungeY);
 
-  // Soft ground contact shadow
-  ctx.fillStyle = 'rgba(45, 32, 24, 0.22)';
+  // Soft ground contact shadow (stays grounded below bob)
+  ctx.fillStyle = 'rgba(42, 28, 20, 0.24)';
   ctx.beginPath();
-  ctx.ellipse(0, size * 0.36, size * 0.34, size * 0.13, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, size * 0.36 - bob * 0.5, size * 0.35, size * 0.13, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.rotate(lean);
+  ctx.scale(scaleX, scaleY);
 
   const main = teamMain(team);
   const dark = teamDark(team);
@@ -189,15 +218,30 @@ export function drawSoldierMascot(
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
-  // Golden speed aura when Knight charges
+  // Golden speed aura + motion streaks when Knight charges
   if (opts.charging) {
     ctx.save();
+    ctx.fillStyle = 'rgba(255, 226, 128, 0.28)';
+    ctx.beginPath();
+    ctx.arc(0, 0, size * 0.52, 0, Math.PI * 2);
+    ctx.fill();
+
     ctx.strokeStyle = OCEAN_THEME.gold;
-    ctx.lineWidth = lw * 1.4;
-    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = lw * 1.35;
+    ctx.globalAlpha = 0.9;
     ctx.beginPath();
     ctx.arc(0, 0, size * 0.48, 0, Math.PI * 2);
     ctx.stroke();
+
+    // Trailing speed lines behind the charging knight
+    ctx.strokeStyle = '#fff5c2';
+    ctx.lineWidth = Math.max(1.6, lw * 0.75);
+    for (const sx of [-size * 0.28, 0, size * 0.28]) {
+      ctx.beginPath();
+      ctx.moveTo(sx, -dir * size * 0.38);
+      ctx.lineTo(sx, -dir * size * 0.68);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -205,30 +249,55 @@ export function drawSoldierMascot(
   ctx.save();
   ctx.fillStyle = OCEAN_THEME.stickerWhite;
   ctx.beginPath();
-  ctx.ellipse(0, 0.02 * size, size * 0.42, size * 0.39, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 0.02 * size, size * 0.43, size * 0.4, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 
   if (type === 'cannon') {
+    const recoil = atk > 0.01 ? -dir * Math.min(1, atk * 6) * size * 0.11 : 0;
+
     // Dumpling Cannon: wooden carriage + plump cannonball crew hat + brass barrel
     ctx.fillStyle = OCEAN_THEME.woodDark;
     roundRectPath(ctx, -size * 0.34, size * 0.05, size * 0.68, size * 0.28, size * 0.09);
     ctx.fill();
-    ctx.stroke();
-
-    // Cute side wheels
-    ctx.fillStyle = '#73503c';
-    ctx.beginPath();
-    ctx.arc(-size * 0.27, size * 0.25, size * 0.1, 0, Math.PI * 2);
-    ctx.arc(size * 0.27, size * 0.25, size * 0.1, 0, Math.PI * 2);
+    // Carriage bottom cel-shadow
+    ctx.fillStyle = 'rgba(67, 40, 24, 0.24)';
+    roundRectPath(ctx, -size * 0.33, size * 0.22, size * 0.66, size * 0.1, size * 0.05);
     ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    roundRectPath(ctx, -size * 0.34, size * 0.05, size * 0.68, size * 0.28, size * 0.09);
     ctx.stroke();
 
-    // Plump iron/plum barrel pointing toward enemy
+    // Cute side wheels with hubcap dot
+    for (const wx of [-size * 0.27, size * 0.27]) {
+      ctx.fillStyle = '#73503c';
+      ctx.beginPath();
+      ctx.arc(wx, size * 0.25, size * 0.105, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = OCEAN_THEME.gold;
+      ctx.beginPath();
+      ctx.arc(wx, size * 0.25, size * 0.036, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Plump iron/plum barrel pointing toward enemy (recoils on fire)
     ctx.save();
+    ctx.translate(0, recoil);
+    const barrelY = dir < 0 ? -size * 0.44 : -size * 0.02;
     ctx.fillStyle = OCEAN_THEME.cannonPlum;
-    roundRectPath(ctx, -size * 0.2, dir < 0 ? -size * 0.44 : -size * 0.02, size * 0.4, size * 0.46, size * 0.15);
+    roundRectPath(ctx, -size * 0.2, barrelY, size * 0.4, size * 0.46, size * 0.15);
     ctx.fill();
+    // Glossy left highlight on barrel
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+    roundRectPath(ctx, -size * 0.13, barrelY + size * 0.06, size * 0.075, size * 0.32, size * 0.04);
+    ctx.fill();
+    // Right-side cel shadow on barrel
+    ctx.fillStyle = 'rgba(42, 26, 78, 0.24)';
+    roundRectPath(ctx, size * 0.08, barrelY + size * 0.04, size * 0.1, size * 0.38, size * 0.04);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    roundRectPath(ctx, -size * 0.2, barrelY, size * 0.4, size * 0.46, size * 0.15);
     ctx.stroke();
 
     // Gold barrel band
@@ -239,17 +308,18 @@ export function drawSoldierMascot(
     ctx.restore();
 
     // Adorable chibi gunner mochi head peeking behind barrel
+    const headY = dir < 0 ? size * 0.12 : -size * 0.12;
     ctx.fillStyle = main;
     ctx.beginPath();
-    ctx.ellipse(0, dir < 0 ? size * 0.12 : -size * 0.12, size * 0.28, size * 0.24, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, headY, size * 0.28, size * 0.24, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#fff5e8';
     ctx.beginPath();
-    ctx.ellipse(0, (dir < 0 ? size * 0.12 : -size * 0.12) + size * 0.02, size * 0.22, size * 0.17, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, headY + size * 0.02, size * 0.22, size * 0.17, 0, 0, Math.PI * 2);
     ctx.fill();
-    drawFace(ctx, 0, (dir < 0 ? size * 0.12 : -size * 0.12) + size * 0.02, size * 0.72, mood);
+    drawFace(ctx, 0, headY + size * 0.02, size * 0.72, mood);
   } else {
     // Chibi mochi body
     const bodyW = type === 'shield' ? size * 0.39 : type === 'knight' ? size * 0.36 : size * 0.33;
@@ -261,6 +331,14 @@ export function drawSoldierMascot(
       ctx.beginPath();
       ctx.ellipse(0, size * 0.18, size * 0.37, size * 0.2, 0, 0, Math.PI * 2);
       ctx.fill();
+      // Pony cel-shadow
+      ctx.fillStyle = 'rgba(155, 102, 54, 0.26)';
+      ctx.beginPath();
+      ctx.ellipse(0, size * 0.25, size * 0.31, size * 0.1, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.ellipse(0, size * 0.18, size * 0.37, size * 0.2, 0, 0, Math.PI * 2);
       ctx.stroke();
       // Cute pony ears
       ctx.fillStyle = '#d99f6c';
@@ -271,11 +349,33 @@ export function drawSoldierMascot(
       ctx.stroke();
     }
 
-    // Tunic / plush body
+    // Tunic / plush body with cel-shading crescent & top gloss
+    ctx.save();
     ctx.fillStyle = main;
     ctx.beginPath();
     ctx.ellipse(0, size * 0.04, bodyW, bodyH, 0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.clip();
+
+    // Bottom crescent cel-shadow
+    ctx.fillStyle = dark;
+    ctx.globalAlpha = 0.28;
+    ctx.beginPath();
+    ctx.ellipse(0, size * 0.18, bodyW * 1.05, bodyH * 0.82, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Soft top-left vinyl highlight
+    ctx.fillStyle = '#ffffff';
+    ctx.globalAlpha = 0.26;
+    ctx.beginPath();
+    ctx.ellipse(-bodyW * 0.32, -bodyH * 0.48, bodyW * 0.34, bodyH * 0.18, -0.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Crisp outer tunic outline
+    ctx.strokeStyle = OUTLINE;
+    ctx.beginPath();
+    ctx.ellipse(0, size * 0.04, bodyW, bodyH, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     // Inner cream face
@@ -286,20 +386,31 @@ export function drawSoldierMascot(
 
     // Role headgear & cute toy weapons
     if (type === 'swordsman') {
-      // Headband + cute shiny toy sword
+      // Headband with glossy accent
       ctx.fillStyle = dark;
       roundRectPath(ctx, -size * 0.3, -size * 0.28, size * 0.6, size * 0.14, size * 0.06);
       ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      roundRectPath(ctx, -size * 0.24, -size * 0.26, size * 0.32, size * 0.04, size * 0.02);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      roundRectPath(ctx, -size * 0.3, -size * 0.28, size * 0.6, size * 0.14, size * 0.06);
       ctx.stroke();
 
-      // Toy sword raised to side
-      const swing = mood === 'attack' ? (dir < 0 ? -0.55 : 0.55) : 0;
+      // Toy sword raised to side with animated swing & blade gleam
+      const swing = atk > 0.01 ? (dir < 0 ? -0.78 : 0.78) * Math.min(1, atk * 5.5) : 0;
       ctx.save();
       ctx.translate(size * 0.31, -size * 0.02);
       ctx.rotate(0.28 + swing);
       ctx.fillStyle = OCEAN_THEME.steelLight;
-      roundRectPath(ctx, -size * 0.065, -size * 0.38, size * 0.13, size * 0.36, size * 0.06);
+      roundRectPath(ctx, -size * 0.065, -size * 0.39, size * 0.13, size * 0.37, size * 0.06);
       ctx.fill();
+      // Gleaming blade edge
+      ctx.fillStyle = '#ffffff';
+      roundRectPath(ctx, -size * 0.04, -size * 0.35, size * 0.036, size * 0.27, size * 0.02);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      roundRectPath(ctx, -size * 0.065, -size * 0.39, size * 0.13, size * 0.37, size * 0.06);
       ctx.stroke();
       ctx.fillStyle = OCEAN_THEME.gold;
       roundRectPath(ctx, -size * 0.12, -size * 0.05, size * 0.24, size * 0.08, size * 0.03);
@@ -307,39 +418,81 @@ export function drawSoldierMascot(
       ctx.stroke();
       ctx.restore();
     } else if (type === 'shield') {
-      // Round metal dome helmet
+      // Round metal dome helmet with specular gleam
       ctx.fillStyle = OCEAN_THEME.steelMid;
       ctx.beginPath();
       ctx.arc(0, -size * 0.1, size * 0.33, Math.PI, 0);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(-size * 0.11, -size * 0.28, size * 0.09, size * 0.045, -0.45, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.arc(0, -size * 0.1, size * 0.33, Math.PI, 0);
+      ctx.closePath();
       ctx.stroke();
 
-      // Chunky front tower shield protecting the forward edge
-      const sy = dir < 0 ? -size * 0.34 : size * 0.16;
+      // Chunky front tower shield protecting the forward edge (jolts forward on block)
+      const blockPush = blk > 0.01 ? dir * Math.min(1, blk * 6) * size * 0.07 : 0;
+      const sy = (dir < 0 ? -size * 0.34 : size * 0.16) + blockPush;
       ctx.fillStyle = light;
       roundRectPath(ctx, -size * 0.38, sy, size * 0.76, size * 0.22, size * 0.09);
       ctx.fill();
+      // Shield top highlight
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+      roundRectPath(ctx, -size * 0.32, sy + size * 0.025, size * 0.64, size * 0.06, size * 0.03);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      roundRectPath(ctx, -size * 0.38, sy, size * 0.76, size * 0.22, size * 0.09);
       ctx.stroke();
+
+      // Gold shield boss
       ctx.fillStyle = OCEAN_THEME.gold;
       ctx.beginPath();
-      ctx.arc(0, sy + size * 0.11, size * 0.065, 0, Math.PI * 2);
+      ctx.arc(0, sy + size * 0.11, size * 0.068, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      // Translucent cyan block energy arc when deflecting
+      if (blk > 0.02) {
+        ctx.save();
+        ctx.strokeStyle = '#7dd3fc';
+        ctx.lineWidth = lw * 1.25;
+        ctx.globalAlpha = Math.min(0.95, blk * 4.5);
+        ctx.beginPath();
+        if (dir < 0) {
+          ctx.arc(0, sy + size * 0.12, size * 0.45, Math.PI * 1.15, Math.PI * 1.85);
+        } else {
+          ctx.arc(0, sy + size * 0.1, size * 0.45, Math.PI * 0.15, Math.PI * 0.85);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
     } else if (type === 'archer') {
-      // Leafy Robin-hood beret with feather
+      // Leafy Robin-hood beret with feather & highlight
       ctx.fillStyle = OCEAN_THEME.archerLeaf;
       ctx.beginPath();
       ctx.ellipse(0, -size * 0.21, size * 0.31, size * 0.14, -0.1, 0, Math.PI * 2);
       ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.beginPath();
+      ctx.ellipse(-size * 0.08, -size * 0.25, size * 0.13, size * 0.045, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.ellipse(0, -size * 0.21, size * 0.31, size * 0.14, -0.1, 0, Math.PI * 2);
       ctx.stroke();
+
       ctx.fillStyle = OCEAN_THEME.gold;
       ctx.beginPath();
       ctx.ellipse(size * 0.22, -size * 0.33, size * 0.06, size * 0.13, 0.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // Cute wooden bow on side
+      // Cute wooden bow on side (string pulls taut on attack)
+      const pull = atk > 0.01 ? Math.min(1, atk * 5) * size * 0.09 : 0;
       ctx.save();
       ctx.translate(size * 0.31, 0);
       ctx.strokeStyle = '#9a5e32';
@@ -351,53 +504,85 @@ export function drawSoldierMascot(
       ctx.lineWidth = Math.max(1, lw * 0.45);
       ctx.beginPath();
       ctx.moveTo(-size * 0.01, -size * 0.21);
+      ctx.lineTo(-size * 0.01 - pull, 0);
       ctx.lineTo(-size * 0.01, size * 0.21);
       ctx.stroke();
       ctx.restore();
     } else if (type === 'knight') {
-      // Plumed knight helm + golden jousting lance
+      // Plumed knight helm with metallic sheen + fluttering plume
       ctx.fillStyle = OCEAN_THEME.steelLight;
       ctx.beginPath();
       ctx.arc(0, -size * 0.12, size * 0.31, Math.PI, 0);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(-size * 0.1, -size * 0.29, size * 0.08, size * 0.04, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.arc(0, -size * 0.12, size * 0.31, Math.PI, 0);
+      ctx.closePath();
       ctx.stroke();
-      // Plume
+
+      // Fluttering plume
+      const flutter = Math.sin(t * 10 + x) * size * 0.03;
       ctx.fillStyle = OCEAN_THEME.gold;
       ctx.beginPath();
-      ctx.ellipse(0, -size * 0.42, size * 0.1, size * 0.13, 0, 0, Math.PI * 2);
+      ctx.ellipse(flutter, -size * 0.42, size * 0.1, size * 0.13, flutter * 0.15, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Lance pointing forward
+
+      // Golden jousting lance pointing forward (thrusts on attack/charge)
+      const thrust = (opts.charging ? size * 0.12 : 0) + (atk > 0.01 ? Math.min(1, atk * 5) * size * 0.14 : 0);
       ctx.fillStyle = OCEAN_THEME.gold;
       ctx.beginPath();
-      ctx.moveTo(size * 0.28, dir < 0 ? -size * 0.54 : size * 0.54);
-      ctx.lineTo(size * 0.2, 0);
-      ctx.lineTo(size * 0.36, 0);
+      ctx.moveTo(size * 0.28, dir * (size * 0.54 + thrust));
+      ctx.lineTo(size * 0.2, dir * thrust * 0.4);
+      ctx.lineTo(size * 0.36, dir * thrust * 0.4);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     } else if (type === 'bomber') {
-      // Warm amber beanie + round cartoon bomb with sparking fuse!
+      // Warm amber beanie with glossy highlight
       ctx.fillStyle = OCEAN_THEME.bomberAmber;
       ctx.beginPath();
       ctx.arc(0, -size * 0.12, size * 0.3, Math.PI, 0);
       ctx.closePath();
       ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+      ctx.beginPath();
+      ctx.ellipse(-size * 0.1, -size * 0.27, size * 0.09, size * 0.04, -0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.arc(0, -size * 0.12, size * 0.3, Math.PI, 0);
+      ctx.closePath();
       ctx.stroke();
 
-      // Bomb held overhead/side
+      // Bomb held overhead/side with glossy specular & flickering fuse spark
+      const lift = atk > 0.01 ? -Math.min(1, atk * 5) * size * 0.1 : 0;
       const bx = size * 0.28;
-      const by = -size * 0.22;
+      const by = -size * 0.22 + lift;
       ctx.fillStyle = '#3c3947';
       ctx.beginPath();
       ctx.arc(bx, by, size * 0.16, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      // Spark!
-      ctx.fillStyle = '#ffe052';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
       ctx.beginPath();
-      ctx.arc(bx + size * 0.12, by - size * 0.18, size * 0.075, 0, Math.PI * 2);
+      ctx.arc(bx - size * 0.05, by - size * 0.05, size * 0.045, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Flickering fuse spark
+      const sparkR = size * (0.065 + Math.abs(Math.sin(t * 22)) * 0.035);
+      ctx.fillStyle = '#ff964f';
+      ctx.beginPath();
+      ctx.arc(bx + size * 0.12, by - size * 0.18, sparkR * 1.25, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff394';
+      ctx.beginPath();
+      ctx.arc(bx + size * 0.12, by - size * 0.18, sparkR * 0.72, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -451,10 +636,18 @@ export function drawCabin(
   ctx.lineWidth = lw;
   ctx.lineJoin = 'round';
 
-  // Cozy wooden cabin walls
+  // Cozy wooden cabin walls with warm bottom shading & roof overhang shadow
   ctx.fillStyle = '#f8e3be';
   roundRectPath(ctx, -size * 0.39, -size * 0.22, size * 0.78, size * 0.6, size * 0.12);
   ctx.fill();
+  ctx.fillStyle = 'rgba(155, 102, 54, 0.16)';
+  roundRectPath(ctx, -size * 0.37, -size * 0.12, size * 0.74, size * 0.09, size * 0.04);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(155, 102, 54, 0.18)';
+  roundRectPath(ctx, -size * 0.37, size * 0.25, size * 0.74, size * 0.11, size * 0.06);
+  ctx.fill();
+  ctx.strokeStyle = OUTLINE;
+  roundRectPath(ctx, -size * 0.39, -size * 0.22, size * 0.78, size * 0.6, size * 0.12);
   ctx.stroke();
 
   // Plank accent lines
@@ -467,7 +660,7 @@ export function drawCabin(
   ctx.lineTo(size * 0.37, 0.2 * size);
   ctx.stroke();
 
-  // Peaked roof in team colour
+  // Peaked roof in team colour with sunlit left slope & shaded right slope
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = lw;
   ctx.fillStyle = main;
@@ -477,6 +670,30 @@ export function drawCabin(
   ctx.lineTo(size * 0.45, -size * 0.14);
   ctx.closePath();
   ctx.fill();
+
+  // Left roof highlight
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.38, -size * 0.16);
+  ctx.lineTo(0, -size * 0.43);
+  ctx.lineTo(0, -size * 0.16);
+  ctx.closePath();
+  ctx.fill();
+
+  // Right roof cel-shadow
+  ctx.fillStyle = 'rgba(30, 20, 40, 0.12)';
+  ctx.beginPath();
+  ctx.moveTo(0, -size * 0.43);
+  ctx.lineTo(size * 0.38, -size * 0.16);
+  ctx.lineTo(0, -size * 0.16);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-size * 0.45, -size * 0.14);
+  ctx.lineTo(0, -size * 0.46);
+  ctx.lineTo(size * 0.45, -size * 0.14);
+  ctx.closePath();
   ctx.stroke();
 
   // Roof ridge trim
@@ -485,7 +702,7 @@ export function drawCabin(
   ctx.fill();
   ctx.stroke();
 
-  // Cute circular brass porthole with glowing cabin window
+  // Cute circular brass porthole with glowing cabin window & glass reflection
   ctx.fillStyle = OCEAN_THEME.gold;
   ctx.beginPath();
   ctx.arc(0, size * 0.12, size * 0.18, 0, Math.PI * 2);
@@ -495,6 +712,12 @@ export function drawCabin(
   ctx.fillStyle = hpRatio > 0.35 ? '#fff3a8' : '#ffb8a0';
   ctx.beginPath();
   ctx.arc(0, size * 0.12, size * 0.115, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Porthole glass specular dot
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+  ctx.beginPath();
+  ctx.arc(-size * 0.04, size * 0.08, size * 0.036, 0, Math.PI * 2);
   ctx.fill();
 
   // Crown emblem on roof peak + tiny waving pennant
@@ -528,6 +751,20 @@ export function drawCabin(
     ctx.lineTo(size * 0.14, size * 0.12);
     ctx.lineTo(size * 0.26, size * 0.25);
     ctx.stroke();
+  }
+
+  // Rising smoke wisps when cabin is heavily damaged
+  if (hpRatio < 0.52 && time > 0) {
+    for (let i = 0; i < 3; i++) {
+      const phase = (time * 1.15 + i * 0.33) % 1;
+      const sx = Math.sin(time * 3 + i * 2.2) * size * 0.12 + (i - 1) * size * 0.1;
+      const sy = -size * 0.28 - phase * size * 0.45;
+      const sr = size * (0.07 + phase * 0.08);
+      ctx.fillStyle = `rgba(95, 84, 96, ${((1 - phase) * 0.42).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
 
   if (hitFlash > 0.01) {
@@ -568,16 +805,22 @@ export function drawBarricade(
   ctx.lineWidth = lw;
   ctx.lineJoin = 'round';
 
-  // Three sturdy timber posts
+  // Three sturdy timber posts with top bevel highlight
   const postW = size * 0.22;
   for (let i = -1; i <= 1; i++) {
+    const px = i * size * 0.23 - postW / 2;
     ctx.fillStyle = i === 0 ? '#d89b5e' : '#c6874a';
-    roundRectPath(ctx, i * size * 0.23 - postW / 2, -size * 0.3, postW, size * 0.6, size * 0.07);
+    roundRectPath(ctx, px, -size * 0.3, postW, size * 0.6, size * 0.07);
     ctx.fill();
+    ctx.fillStyle = 'rgba(255, 245, 220, 0.26)';
+    roundRectPath(ctx, px + size * 0.025, -size * 0.27, postW * 0.36, size * 0.52, size * 0.03);
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    roundRectPath(ctx, px, -size * 0.3, postW, size * 0.6, size * 0.07);
     ctx.stroke();
   }
 
-  // Horizontal cross-beam with team paint stripe
+  // Horizontal cross-beam with team paint stripe & rivets
   ctx.fillStyle = '#e7b57d';
   roundRectPath(ctx, -size * 0.39, -size * 0.1, size * 0.78, size * 0.22, size * 0.06);
   ctx.fill();
@@ -586,6 +829,14 @@ export function drawBarricade(
   ctx.fillStyle = teamMain(team);
   roundRectPath(ctx, -size * 0.32, -size * 0.04, size * 0.64, size * 0.1, size * 0.04);
   ctx.fill();
+
+  // Iron rivets on beam ends
+  ctx.fillStyle = OCEAN_THEME.steelLight;
+  for (const rx of [-size * 0.26, size * 0.26]) {
+    ctx.beginPath();
+    ctx.arc(rx, size * 0.01, size * 0.032, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   if (hpRatio < 0.6) {
     ctx.strokeStyle = OUTLINE;
@@ -639,19 +890,34 @@ export function drawRailSegment(
   ctx.lineTo(x2, y2);
   ctx.stroke();
 
-  // Cute end posts painted in team tint
+  // Subtle wood highlight along center of rail
+  if (hitFlash <= 0.01) {
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.42)';
+    ctx.lineWidth = Math.max(1.2, thickness * 0.28);
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  }
+
+  // Cute end posts painted in team tint with tiny glossy stud
   const postR = thickness * 0.62;
-  ctx.fillStyle = teamMain(team);
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.8;
   for (const [px, py] of [
     [x1, y1],
     [x2, y2]
   ]) {
+    ctx.fillStyle = teamMain(team);
     ctx.beginPath();
     ctx.arc(px, py, postR, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.beginPath();
+    ctx.arc(px - postR * 0.28, py - postR * 0.28, postR * 0.28, 0, Math.PI * 2);
+    ctx.fill();
   }
   ctx.restore();
 }
@@ -667,19 +933,19 @@ export function drawRamProw(
   ctx.save();
   ctx.translate(cx, prowY);
   const w = cellSize * 0.72;
-  const tipLen = cellSize * 0.44;
+  const tipLen = cellSize * 0.46;
   const lw = Math.max(1.8, cellSize * 0.055);
   ctx.lineWidth = lw;
   ctx.strokeStyle = OUTLINE;
   ctx.lineJoin = 'round';
 
-  // Iron-banded wooden ram head jutting out of the prow
+  // Iron-banded wooden ram base jutting out of the prow
   ctx.fillStyle = OCEAN_THEME.woodDark;
   roundRectPath(ctx, -w * 0.42, dir < 0 ? -tipLen * 0.52 : -tipLen * 0.08, w * 0.84, tipLen * 0.6, 5);
   ctx.fill();
   ctx.stroke();
 
-  // Pointed iron prow wedge
+  // Pointed iron prow wedge with two-tone metallic bevel
   ctx.fillStyle = OCEAN_THEME.steelMid;
   ctx.beginPath();
   ctx.moveTo(-w * 0.46, dir * tipLen * 0.34);
@@ -687,14 +953,34 @@ export function drawRamProw(
   ctx.lineTo(w * 0.46, dir * tipLen * 0.34);
   ctx.closePath();
   ctx.fill();
+
+  // Bright metallic bevel on left half of wedge
+  ctx.fillStyle = OCEAN_THEME.steelLight;
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.4, dir * tipLen * 0.34);
+  ctx.lineTo(0, dir * tipLen * 0.94);
+  ctx.lineTo(0, dir * tipLen * 0.34);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-w * 0.46, dir * tipLen * 0.34);
+  ctx.lineTo(0, dir * tipLen);
+  ctx.lineTo(w * 0.46, dir * tipLen * 0.34);
+  ctx.closePath();
   ctx.stroke();
 
-  // Team badge bolt
+  // Team badge bolt with specular dot
   ctx.fillStyle = teamMain(team);
   ctx.beginPath();
-  ctx.arc(0, dir * tipLen * 0.38, cellSize * 0.09, 0, Math.PI * 2);
+  ctx.arc(0, dir * tipLen * 0.38, cellSize * 0.095, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.beginPath();
+  ctx.arc(-cellSize * 0.025, dir * tipLen * 0.38 - cellSize * 0.025, cellSize * 0.03, 0, Math.PI * 2);
+  ctx.fill();
 
   ctx.restore();
 }

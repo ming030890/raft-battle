@@ -8,7 +8,11 @@ import {
   translateWorkshopReason,
   useTranslation
 } from '../../i18n/index.ts';
-import { WorkshopRenderer, type WorkshopSelection } from '../../renderer/workshopRenderer.ts';
+import {
+  WorkshopRenderer,
+  type WorkshopHitTarget,
+  type WorkshopSelection
+} from '../../renderer/workshopRenderer.ts';
 import type { OpponentSource, RaftBuild, ToolType } from '../../engine/types.ts';
 import {
   IconDock,
@@ -57,6 +61,7 @@ export function WorkshopScreen({
   const { t, locale } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<WorkshopRenderer | null>(null);
+  const hoveredRef = useRef<WorkshopHitTarget | null>(null);
   const [activeTool, setActiveTool] = useState<ToolType>('swordsman');
   const [selected, setSelected] = useState<WorkshopSelection>(null);
   const [moveMode, setMoveMode] = useState(false);
@@ -104,6 +109,7 @@ export function WorkshopScreen({
       const s = renderStateRef.current;
       renderer.render({
         ...s,
+        hovered: hoveredRef.current,
         time: (now - start) / 1000
       });
       rafId = requestAnimationFrame(draw);
@@ -397,6 +403,15 @@ export function WorkshopScreen({
           className="ws-canvas"
           id="workshop-canvas"
           onPointerDown={handleCanvasPointerDown}
+          onPointerMove={(e: PointerEvent) => {
+            if (e.pointerType === 'touch') return;
+            const renderer = rendererRef.current;
+            if (!renderer) return;
+            hoveredRef.current = renderer.screenToHitTarget(e.clientX, e.clientY, activeTool);
+          }}
+          onPointerLeave={() => {
+            hoveredRef.current = null;
+          }}
         />
       </div>
 

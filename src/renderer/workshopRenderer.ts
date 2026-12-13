@@ -1,4 +1,4 @@
-import { DEFAULT_RULES } from '../config/rules.ts';
+import { COMPONENTS, DEFAULT_RULES, isDeckUnitType } from '../config/rules.ts';
 import { OCEAN_THEME } from '../config/themes.ts';
 import type { RaftBuild, RailEdge, ToolType } from '../engine/types.ts';
 import {
@@ -9,6 +9,7 @@ import {
   drawSoldierMascot,
   roundRectPath
 } from './mascots.ts';
+import { drawSunlitOcean, drawTactileRaftHull } from './oceanArt.ts';
 
 export type WorkshopSelection =
   | { kind: 'deck'; zone: 'player' | 'enemy'; col: number; row: number }
@@ -30,6 +31,7 @@ export interface WorkshopRenderState {
   enemyBuild: RaftBuild;
   activeTool: ToolType;
   selected: WorkshopSelection;
+  hovered?: WorkshopHitTarget | null;
   moveMode: boolean;
   openProwCount: number;
   time: number;
@@ -175,26 +177,8 @@ export class WorkshopRenderer {
     const deckH = rows * c;
     const t = state.time;
 
-    // 1. Bright sunlit tropical sea backdrop
-    const sea = ctx.createLinearGradient(0, 0, 0, this.cssH);
-    sea.addColorStop(0, OCEAN_THEME.seaTop);
-    sea.addColorStop(0.5, OCEAN_THEME.seaMid);
-    sea.addColorStop(1, OCEAN_THEME.seaDeep);
-    ctx.fillStyle = sea;
-    ctx.fillRect(0, 0, this.cssW, this.cssH);
-
-    // Gentle animated wave crests
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
-    ctx.lineWidth = 2;
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 10; i++) {
-      const wy = ((i * 53 + 22) % this.cssH);
-      const wx = ((i * 97 + t * 14 * (i % 2 === 0 ? 1 : -0.7)) % (this.cssW + 60)) - 30;
-      ctx.beginPath();
-      ctx.moveTo(wx, wy);
-      ctx.quadraticCurveTo(wx + 12, wy - 4, wx + 24, wy);
-      ctx.stroke();
-    }
+    // 1. Living sunlit tropical sea backdrop
+    drawSunlitOcean(ctx, this.cssW, this.cssH, t, false);
 
     // 2. Draw Enemy Raft (top, locked) & Player Raft (bottom, editable)
     this.drawWoodenRaftHull(this.deckLeft, this.enemyTop, deckW, deckH, 1, t);
@@ -354,17 +338,94 @@ export class WorkshopRenderer {
       }
     }
 
-    // 8. Selection ring
+    // 8. Hover ghost placement preview (tactile feedback for pointer devices)
+    if (state.hovered && state.hovered.zone === 'player' && !state.moveMode) {
+      const h = state.hovered;
+      ctx.save();
+      if (
+        h.kind === 'deck' &&
+        h.col !== undefined &&
+        h.row !== undefined &&
+        state.activeTool !== 'erase' &&
+        isDeckUnitType(state.activeTool)
+      ) {
+        const occupied = state.playerBuild.deck.some((d) => d.col === h.col && d.row === h.row);
+        if (!occupied) {
+          const cx = this.deckLeft + (h.col + 0.5) * c;
+          const cy = this.playerTop + (h.row + 0.5) * c;
+          ctx.fillStyle = 'rgba(255, 253, 240, 0.28)';
+          roundRectPath(ctx, this.deckLeft + h.col * c + 2, this.playerTop + h.row * c + 2, c - 4, c - 4, 8);
+          ctx.fill();
+          ctx.globalAlpha = 0.55;
+          if (state.activeTool === 'cabin') {
+            drawCabin(ctx, 0, cx, cy, c * 0.9, 1, t);
+          } else if (state.activeTool === 'barricade') {
+            drawBarricade(ctx, 0, cx, cy, c * 0.86, 1);
+          } else {
+            drawSoldierMascot(ctx, state.activeTool, 0, cx, cy, c * 0.86, {
+              mood: 'idle',
+              time: t,
+              facingY: -1
+            });
+          }
+        }
+      } else if (h.kind === 'ram' && h.col !== undefined && state.activeTool === 'ram') {
+        if (state.playerBuild.ram?.col !== h.col) {
+          ctx.globalAlpha = 0.55;
+          drawRamProw(ctx, this.deckLeft + (h.col + 0.5) * c, this.playerTop, c, -1, 0);
+        }
+      } else if (h.kind === 'rail' && h.edge && h.index !== undefined && state.activeTool === 'rail') {
+        if (!railSet.has(`${h.edge}:${h.index}`)) {
+          ctx.globalAlpha = 0.55;
+          this.drawRaftRail(h.edge, h.index, 0);
+        }
+      } else if (state.activeTool === 'erase' && h.kind === 'deck' && h.col !== undefined && h.row !== undefined) {
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+        ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+        ctx.lineWidth = 2.4;
+        roundRectPath(ctx, this.deckLeft + h.col * c + 2, this.playerTop + h.row * c + 2, c - 4, c - 4, 8);
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 9. Pulsing selection ring + ranged unit reach preview
     if (state.selected) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 6.5);
       ctx.save();
       ctx.strokeStyle = state.moveMode ? '#34d399' : OCEAN_THEME.gold;
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.8 + pulse * 1.1;
       if (state.selected.kind === 'deck') {
-        const sx = this.deckLeft + state.selected.col * c + 2;
+        const selCol = state.selected.col;
+        const selRow = state.selected.row;
+        const sx = this.deckLeft + selCol * c + 2;
         const sy =
           state.selected.zone === 'player'
-            ? this.playerTop + state.selected.row * c + 2
-            : this.enemyTop + (rows - 1 - state.selected.row) * c + 2;
+            ? this.playerTop + selRow * c + 2
+            : this.enemyTop + (rows - 1 - selRow) * c + 2;
+
+        // Subtle range preview ring for ranged units (archer, bomber, cannon)
+        const build = state.selected.zone === 'player' ? state.playerBuild : state.enemyBuild;
+        const unit = build.deck.find((d) => d.col === selCol && d.row === selRow);
+        if (unit && COMPONENTS[unit.type].category === 'ranged') {
+          const rangeR = COMPONENTS[unit.type].range * c;
+          const cx = sx + (c - 4) / 2;
+          const cy = sy + (c - 4) / 2;
+          ctx.save();
+          ctx.strokeStyle =
+            state.selected.zone === 'player' ? 'rgba(78, 163, 248, 0.52)' : 'rgba(255, 108, 124, 0.52)';
+          ctx.fillStyle =
+            state.selected.zone === 'player' ? 'rgba(78, 163, 248, 0.08)' : 'rgba(255, 108, 124, 0.08)';
+          ctx.lineWidth = 1.8;
+          ctx.setLineDash([6, 5]);
+          ctx.beginPath();
+          ctx.arc(cx, cy, rangeR, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+
         roundRectPath(ctx, sx, sy, c - 4, c - 4, 8);
         ctx.stroke();
       } else if (state.selected.kind === 'ram') {
@@ -417,79 +478,20 @@ export class WorkshopRenderer {
   private drawWoodenRaftHull(
     x: number,
     y: number,
-    w: number,
-    h: number,
+    _w: number,
+    _h: number,
     team: 0 | 1,
     time: number
   ): void {
-    const ctx = this.ctx;
-    const cols = DEFAULT_RULES.cols;
-    const rows = DEFAULT_RULES.rows;
-    const c = this.cell;
-
-    // Animated white foam rim around raft in the water
-    const foamPad = 7 + Math.sin(time * 3.1 + team * 2) * 1.5;
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-    roundRectPath(ctx, x - foamPad, y - foamPad, w + foamPad * 2, h + foamPad * 2, 16);
-    ctx.fill();
-
-    // Water drop shadow
-    ctx.fillStyle = 'rgba(20, 74, 102, 0.28)';
-    roundRectPath(ctx, x - 3, y + 4, w + 6, h + 4, 12);
-    ctx.fill();
-
-    // Wooden log base
-    ctx.fillStyle = OCEAN_THEME.woodLog;
-    ctx.strokeStyle = OCEAN_THEME.outline;
-    ctx.lineWidth = 2.4;
-    roundRectPath(ctx, x - 4, y - 4, w + 8, h + 8, 12);
-    ctx.fill();
-    ctx.stroke();
-
-    // Alternating deck tiles
-    for (let r = 0; r < rows; r++) {
-      for (let col = 0; col < cols; col++) {
-        ctx.fillStyle = (r + col) % 2 === 0 ? OCEAN_THEME.woodDeckA : OCEAN_THEME.woodDeckB;
-        ctx.fillRect(x + col * c, y + r * c, c, c);
-      }
-    }
-
-    // Crisp wood plank grid lines
-    ctx.strokeStyle = 'rgba(110, 72, 38, 0.35)';
-    ctx.lineWidth = 1.2;
-    for (let col = 1; col < cols; col++) {
-      ctx.beginPath();
-      ctx.moveTo(x + col * c, y);
-      ctx.lineTo(x + col * c, y + h);
-      ctx.stroke();
-    }
-    for (let r = 1; r < rows; r++) {
-      ctx.beginPath();
-      ctx.moveTo(x, y + r * c);
-      ctx.lineTo(x + w, y + r * c);
-      ctx.stroke();
-    }
-
-    // Team-coloured prow bumper trim so prow vs stern is unmistakable
-    const prowY = team === 0 ? y - 3 : y + h - 3;
-    ctx.fillStyle = team === 0 ? OCEAN_THEME.teamBlue : OCEAN_THEME.teamRed;
-    roundRectPath(ctx, x + 2, prowY, w - 4, 6, 3);
-    ctx.fill();
-
-    // Corner rope lashing knots
-    ctx.fillStyle = OCEAN_THEME.rope;
-    ctx.strokeStyle = OCEAN_THEME.outline;
-    ctx.lineWidth = 1.4;
-    for (const [kx, ky] of [
-      [x + 4, y + 4],
-      [x + w - 4, y + 4],
-      [x + 4, y + h - 4],
-      [x + w - 4, y + h - 4]
-    ]) {
-      ctx.beginPath();
-      ctx.arc(kx, ky, 4.2, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
+    drawTactileRaftHull(this.ctx, {
+      x,
+      y,
+      cols: DEFAULT_RULES.cols,
+      rows: DEFAULT_RULES.rows,
+      cell: this.cell,
+      team,
+      time,
+      compact: false
+    });
   }
 }
