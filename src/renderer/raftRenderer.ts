@@ -1,0 +1,645 @@
+import { DEFAULT_RULES } from '../config/rules.ts';
+import { OCEAN_THEME } from '../config/themes.ts';
+import type { SimEvent, SimSnapshot, Team } from '../engine/types.ts';
+import {
+  drawBarricade,
+  drawCabin,
+  drawRailSegment,
+  drawRamProw,
+  drawSoldierMascot,
+  roundRectPath
+} from './mascots.ts';
+
+interface VfxRing {
+  x: number;
+  y: number;
+  maxR: number;
+  color: string;
+  age: number;
+  life: number;
+  lineWidth: number;
+  label?: string;
+}
+
+interface VfxParticle {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  size: number;
+  color: string;
+  age: number;
+  life: number;
+  kind: 'splinter' | 'droplet' | 'spark' | 'smoke';
+}
+
+export class RaftBattleRenderer {
+  private canvas: HTMLCanvasElement;
+  private ctx: CanvasRenderingContext2D;
+  private rings: VfxRing[] = [];
+  private particles: VfxParticle[] = [];
+  private shakeTime = 0;
+  private shakeMag = 0;
+  private lastTick = -1;
+  private cssW = 390;
+  private cssH = 800;
+  private scale = 48;
+  private offsetX = 0;
+  private offsetY = 0;
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.canvas = canvas;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('Could not acquire 2D canvas context');
+    this.ctx = ctx;
+  }
+
+  resetEffects(): void {
+    this.rings = [];
+    this.particles = [];
+    this.shakeTime = 0;
+    this.shakeMag = 0;
+    this.lastTick = -1;
+  }
+
+  private computeTransform(): void {
+    const rect = this.canvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.cssW = Math.max(240, Math.round(rect.width));
+    this.cssH = Math.max(300, Math.round(rect.height));
+    const pw = Math.round(this.cssW * dpr);
+    const ph = Math.round(this.cssH * dpr);
+    if (this.canvas.width !== pw || this.canvas.height !== ph) {
+      this.canvas.width = pw;
+      this.canvas.height = ph;
+    }
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Reserve breathing space for floating top Cabin HUD and bottom playback bar
+    const topSafe = Math.min(72, this.cssH * 0.1);
+    const botSafe = Math.min(76, this.cssH * 0.11);
+    const availW = this.cssW - 10;
+    const availH = Math.max(220, this.cssH - topSafe - botSafe);
+    this.scale = Math.min(availW / DEFAULT_RULES.arenaWidth, availH / DEFAULT_RULES.arenaHeight);
+    this.offsetX = (this.cssW - DEFAULT_RULES.arenaWidth * this.scale) / 2;
+    this.offsetY = topSafe + (availH - DEFAULT_RULES.arenaHeight * this.scale) / 2;
+  }
+
+  private wx(x: number): number {
+    return this.offsetX + x * this.scale;
+  }
+
+  private wy(y: number): number {
+    return this.offsetY + y * this.scale;
+  }
+
+  ingestEvents(events: SimEvent[]): void {
+    for (const ev of events) {
+      const x = ev.x ?? DEFAULT_RULES.arenaWidth / 2;
+      const y = ev.y ?? DEFAULT_RULES.contactY;
+
+      if (ev.type === 'raft_collision') {
+        this.shakeTime = ev.ramHit ? 0.36 : 0.24;
+        this.shakeMag = ev.ramHit ? 8.5 : 5;
+        this.rings.push({
+          x,
+          y,
+          maxR: ev.ramHit ? 2.1 : 1.35,
+          color: ev.ramHit ? '#ffe066' : '#ffffff',
+          age: 0,
+          life: 0.45,
+          lineWidth: ev.ramHit ? 4.5 : 3,
+          label: ev.ramHit ? 'CRASH!' : 'CLASH!'
+        });
+        for (let i = 0; i < (ev.ramHit ? 14 : 8); i++) {
+          const ang = (i / (ev.ramHit ? 14 : 8)) * Math.PI * 2;
+          const spd = 2.2 + (i % 3) * 1.4;
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd * 0.55,
+            size: 4 + (i % 3) * 2,
+            color: i % 2 === 0 ? '#e3a664' : '#ffffff',
+            age: 0,
+            life: 0.5,
+            kind: i % 2 === 0 ? 'splinter' : 'droplet'
+          });
+        }
+      } else if (ev.type === 'splash') {
+        this.rings.push({
+          x,
+          y,
+          maxR: 1.25,
+          color: '#ffffff',
+          age: 0,
+          life: 0.65,
+          lineWidth: 3.5,
+          label: 'SPLASH!'
+        });
+        this.rings.push({
+          x,
+          y,
+          maxR: 0.8,
+          color: '#b8f5ff',
+          age: 0.08,
+          life: 0.55,
+          lineWidth: 2.5
+        });
+        for (let i = 0; i < 10; i++) {
+          const ang = (i / 10) * Math.PI * 2;
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * (1.8 + (i % 2)),
+            vy: Math.sin(ang) * (1.8 + (i % 2)),
+            size: 4 + (i % 2) * 2,
+            color: i % 2 === 0 ? '#ffffff' : '#9eefff',
+            age: 0,
+            life: 0.48,
+            kind: 'droplet'
+          });
+        }
+      } else if (ev.type === 'bomb_explode') {
+        this.shakeTime = Math.max(this.shakeTime, 0.2);
+        this.shakeMag = Math.max(this.shakeMag, 4.5);
+        this.rings.push({
+          x,
+          y,
+          maxR: ev.radius ?? 1.45,
+          color: '#ff964f',
+          age: 0,
+          life: 0.42,
+          lineWidth: 4.5,
+          label: 'BOOM!'
+        });
+        for (let i = 0; i < 12; i++) {
+          const ang = (i / 12) * Math.PI * 2;
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * (2.6 + (i % 3)),
+            vy: Math.sin(ang) * (2.6 + (i % 3)),
+            size: 5 + (i % 3) * 2,
+            color: i % 2 === 0 ? '#ffe052' : '#ff7b47',
+            age: 0,
+            life: 0.44,
+            kind: 'spark'
+          });
+        }
+      } else if (ev.type === 'cannon_fire') {
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * 1.1,
+            vy: Math.sin(ang) * 1.1,
+            size: 6 + (i % 2) * 3,
+            color: '#fffdf7',
+            age: 0,
+            life: 0.36,
+            kind: 'smoke'
+          });
+        }
+      } else if (ev.type === 'cannon_hit') {
+        this.shakeTime = Math.max(this.shakeTime, 0.16);
+        this.shakeMag = Math.max(this.shakeMag, 3.8);
+        this.rings.push({
+          x,
+          y,
+          maxR: 0.95,
+          color: '#ffd166',
+          age: 0,
+          life: 0.3,
+          lineWidth: 3.5
+        });
+      } else if (ev.type === 'shield_block') {
+        this.rings.push({
+          x,
+          y,
+          maxR: 0.65,
+          color: '#7dd3fc',
+          age: 0,
+          life: 0.26,
+          lineWidth: 3
+        });
+      } else if (ev.type === 'charge') {
+        this.rings.push({
+          x,
+          y,
+          maxR: 0.85,
+          color: OCEAN_THEME.gold,
+          age: 0,
+          life: 0.3,
+          lineWidth: 3.5
+        });
+      } else if (ev.type === 'rail_break' || ev.type === 'barricade_break') {
+        for (let i = 0; i < 8; i++) {
+          const ang = (i / 8) * Math.PI * 2;
+          this.particles.push({
+            x,
+            y,
+            vx: Math.cos(ang) * 2.2,
+            vy: Math.sin(ang) * 2.2,
+            size: 5,
+            color: '#d9985b',
+            age: 0,
+            life: 0.45,
+            kind: 'splinter'
+          });
+        }
+      } else if (ev.type === 'rail_hit') {
+        this.rings.push({
+          x,
+          y,
+          maxR: 0.45,
+          color: '#ffe29a',
+          age: 0,
+          life: 0.2,
+          lineWidth: 2.5
+        });
+      }
+    }
+  }
+
+  private stepVfx(dt: number): void {
+    if (this.shakeTime > 0) this.shakeTime = Math.max(0, this.shakeTime - dt);
+    for (const r of this.rings) r.age += dt;
+    this.rings = this.rings.filter((r) => r.age < r.life);
+    for (const p of this.particles) {
+      p.age += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= 0.93;
+      p.vy *= 0.93;
+    }
+    this.particles = this.particles.filter((p) => p.age < p.life);
+  }
+
+  render(snap: SimSnapshot, animDt = 1 / 60): void {
+    this.computeTransform();
+    if (snap.tick !== this.lastTick) {
+      this.ingestEvents(snap.events);
+      this.lastTick = snap.tick;
+    }
+    this.stepVfx(Math.min(0.05, animDt));
+
+    const ctx = this.ctx;
+    const s = this.scale;
+    const t = snap.time;
+
+    // 1. Sunlit tropical ocean background filling the entire vertical viewport
+    const sea = ctx.createLinearGradient(0, 0, 0, this.cssH);
+    sea.addColorStop(0, OCEAN_THEME.seaTop);
+    sea.addColorStop(0.5, OCEAN_THEME.seaMid);
+    sea.addColorStop(1, OCEAN_THEME.seaDeep);
+    ctx.fillStyle = sea;
+    ctx.fillRect(0, 0, this.cssW, this.cssH);
+
+    // Animated ocean waves & water sparkles
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 18; i++) {
+      const wy = ((i * 67 + 28) % this.cssH);
+      const wx = ((i * 113 + t * 20 * (i % 2 === 0 ? 1 : -0.8)) % (this.cssW + 80)) - 40;
+      ctx.beginPath();
+      ctx.moveTo(wx, wy);
+      ctx.quadraticCurveTo(wx + 14, wy - 4, wx + 28, wy);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Camera shake on collisions & explosions
+    ctx.save();
+    if (this.shakeTime > 0) {
+      const mag = this.shakeMag * (this.shakeTime / 0.36);
+      const jx = Math.sin(t * 95) * mag;
+      const jy = Math.cos(t * 110) * mag;
+      ctx.translate(jx, jy);
+    }
+
+    // 2. Draw both wooden rafts with water wakes
+    for (const raft of snap.rafts) {
+      this.drawRaftHull(raft.team, raft.prowY, raft.sternY, raft.vy, raft.shakeTimer, t);
+    }
+
+    // 3. Draw Battering Rams on prows
+    for (const raft of snap.rafts) {
+      if (raft.ramCol !== null) {
+        const cx = this.wx(DEFAULT_RULES.deckLeft + raft.ramCol + 0.5);
+        const py = this.wy(raft.prowY);
+        drawRamProw(ctx, cx, py, s, raft.team === 0 ? -1 : 1, raft.team);
+      }
+    }
+
+    // 4. Draw intact Side & Rear Rails
+    for (const rail of snap.rails) {
+      if (!rail.alive) continue;
+      const raft = snap.rafts[rail.team];
+      const topY = Math.min(raft.prowY, raft.sternY);
+      const xL = this.wx(DEFAULT_RULES.deckLeft) - 4;
+      const xR = this.wx(DEFAULT_RULES.deckRight) + 4;
+      const thick = Math.max(5, s * 0.14);
+      if (rail.edge === 'left' || rail.edge === 'right') {
+        const rx = rail.edge === 'left' ? xL : xR;
+        const yWorld =
+          rail.team === 0 ? raft.prowY + rail.index : raft.prowY - rail.index - 1;
+        drawRailSegment(
+          ctx,
+          rx,
+          this.wy(yWorld) + 3,
+          rx,
+          this.wy(yWorld + 1) - 3,
+          thick,
+          rail.team,
+          rail.hp / rail.maxHp,
+          rail.hitFlash
+        );
+      } else {
+        const yRear = this.wy(rail.team === 0 ? raft.sternY : topY) + (rail.team === 0 ? 4 : -4);
+        const x1 = this.wx(DEFAULT_RULES.deckLeft + rail.index) + 3;
+        const x2 = this.wx(DEFAULT_RULES.deckLeft + rail.index + 1) - 3;
+        drawRailSegment(ctx, x1, yRear, x2, yRear, thick, rail.team, rail.hp / rail.maxHp, rail.hitFlash);
+      }
+    }
+
+    // 5. Draw falling soldiers first (so they tumble beneath raft rim into water)
+    for (const sol of snap.soldiers) {
+      if (sol.state !== 'falling') continue;
+      const ratio = Math.max(0, 1 - sol.fallTimer / 0.42);
+      ctx.save();
+      ctx.translate(this.wx(sol.x), this.wy(sol.y));
+      ctx.rotate(sol.fallTimer * 14 * (sol.team === 0 ? 1 : -1));
+      ctx.scale(0.45 + ratio * 0.65, 0.45 + ratio * 0.65);
+      ctx.globalAlpha = 0.35 + ratio * 0.65;
+      drawSoldierMascot(ctx, sol.type, sol.team, 0, 0, s * 0.88, {
+        mood: 'panic',
+        time: t,
+        facingY: sol.facingY
+      });
+      ctx.restore();
+    }
+
+    // 6. Depth-sorted deck structures & active soldiers (by y)
+    const drawables: Array<{ y: number; draw: () => void }> = [];
+
+    for (const st of snap.structures) {
+      if (!st.alive) continue;
+      drawables.push({
+        y: st.y,
+        draw: () => {
+          if (st.type === 'cabin') {
+            drawCabin(ctx, st.team, this.wx(st.x), this.wy(st.y), s * 0.94, st.hp / st.maxHp, t, st.hitFlash);
+          } else {
+            drawBarricade(ctx, st.team, this.wx(st.x), this.wy(st.y), s * 0.88, st.hp / st.maxHp, st.hitFlash);
+          }
+        }
+      });
+    }
+
+    for (const sol of snap.soldiers) {
+      if (sol.state !== 'active') continue;
+      drawables.push({
+        y: sol.y,
+        draw: () => {
+          const mood =
+            sol.panicTimer > 0.05
+              ? 'panic'
+              : sol.blockFlash > 0.05
+                ? 'block'
+                : sol.attackFlash > 0.05
+                  ? 'attack'
+                  : 'idle';
+          drawSoldierMascot(ctx, sol.type, sol.team, this.wx(sol.x), this.wy(sol.y), s * 0.88, {
+            mood,
+            time: t,
+            hpRatio: sol.hp / sol.maxHp,
+            facingY: sol.facingY,
+            charging: sol.chargingTimer > 0,
+            hitFlash: sol.hitFlash,
+            showHpBar: true
+          });
+        }
+      });
+    }
+
+    drawables.sort((a, b) => a.y - b.y);
+    for (const d of drawables) d.draw();
+
+    // 7. Projectiles (arrows, arcing bombs with shadow, heavy cannonballs)
+    for (const proj of snap.projectiles) {
+      if (!proj.alive) continue;
+      const px = this.wx(proj.x);
+      const py = this.wy(proj.y);
+
+      if (proj.kind === 'arrow') {
+        const ang = Math.atan2(proj.vy, proj.vx);
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(ang);
+        ctx.strokeStyle = OCEAN_THEME.outline;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.24, 0);
+        ctx.lineTo(s * 0.2, 0);
+        ctx.stroke();
+        ctx.strokeStyle = '#fff3c4';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-s * 0.22, 0);
+        ctx.lineTo(s * 0.18, 0);
+        ctx.stroke();
+        // Fletching
+        ctx.fillStyle = proj.team === 0 ? OCEAN_THEME.teamBlue : OCEAN_THEME.teamRed;
+        ctx.beginPath();
+        ctx.arc(-s * 0.22, 0, 3.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      } else if (proj.kind === 'bomb') {
+        const u = Math.min(1, proj.flightTime / Math.max(0.01, proj.flightDuration));
+        const arcHeight = Math.sin(u * Math.PI) * s * 1.15;
+        // Ground shadow
+        ctx.fillStyle = 'rgba(30, 22, 18, 0.24)';
+        ctx.beginPath();
+        ctx.ellipse(px, py, s * 0.17, s * 0.09, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Round cartoon bomb aloft
+        const by = py - arcHeight;
+        ctx.fillStyle = '#383444';
+        ctx.strokeStyle = OCEAN_THEME.outline;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(px, by, s * 0.19, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        // Glowing spark
+        ctx.fillStyle = '#ffe052';
+        ctx.beginPath();
+        ctx.arc(px + s * 0.1, by - s * 0.16, s * 0.08, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (proj.kind === 'cannonball') {
+        // Heavy dark orb with fiery motion trail
+        ctx.fillStyle = 'rgba(255, 200, 90, 0.5)';
+        ctx.beginPath();
+        ctx.arc(px - proj.vx * 0.015 * s, py - proj.vy * 0.015 * s, s * 0.17, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#3d374c';
+        ctx.strokeStyle = OCEAN_THEME.outline;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(px, py, s * 0.21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.4)';
+        ctx.beginPath();
+        ctx.arc(px - s * 0.06, py - s * 0.06, s * 0.06, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 8. Visual VFX particles & expressive rings (ZERO numeric damage popups!)
+    for (const p of this.particles) {
+      const a = Math.max(0, 1 - p.age / p.life);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = p.color;
+      if (p.kind === 'splinter') {
+        ctx.translate(this.wx(p.x), this.wy(p.y));
+        ctx.rotate(p.age * 11);
+        ctx.fillRect(-p.size, -p.size * 0.35, p.size * 2, p.size * 0.7);
+      } else {
+        ctx.beginPath();
+        ctx.arc(this.wx(p.x), this.wy(p.y), p.size * (p.kind === 'smoke' ? 1 + p.age * 1.4 : a + 0.3), 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    for (const r of this.rings) {
+      const u = Math.min(1, r.age / r.life);
+      const rad = (0.25 + u * r.maxR) * s;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - u);
+      ctx.strokeStyle = r.color;
+      ctx.lineWidth = r.lineWidth;
+      ctx.beginPath();
+      ctx.arc(this.wx(r.x), this.wy(r.y), rad, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Expressive comic impact / splash words (non-numeric, playful!)
+      if (r.label && u < 0.85) {
+        ctx.font = `900 ${Math.round(Math.max(12, s * 0.28))}px "Nunito", "Quicksand", system-ui, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const ly = this.wy(r.y) - u * s * 0.45;
+        ctx.strokeStyle = OCEAN_THEME.outline;
+        ctx.lineWidth = 4;
+        ctx.strokeText(r.label, this.wx(r.x), ly);
+        ctx.fillStyle = r.color;
+        ctx.fillText(r.label, this.wx(r.x), ly);
+      }
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  private drawRaftHull(
+    team: Team,
+    prowY: number,
+    sternY: number,
+    vy: number,
+    shakeTimer: number,
+    time: number
+  ): void {
+    const ctx = this.ctx;
+    const s = this.scale;
+    const cols = DEFAULT_RULES.cols;
+    const rows = DEFAULT_RULES.rows;
+    const topWorld = Math.min(prowY, sternY);
+    const x = this.wx(DEFAULT_RULES.deckLeft);
+    const y = this.wy(topWorld) + (shakeTimer > 0 ? Math.sin(time * 85) * 2.5 : 0);
+    const w = cols * s;
+    const h = rows * s;
+
+    // Wake foam trailing behind moving raft
+    if (Math.abs(vy) > 0.1) {
+      const wakeY = vy < 0 ? y + h + 4 : y - 10;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.44)';
+      for (let i = 0; i < 4; i++) {
+        const bx = x + (i + 0.5) * (w / 4);
+        ctx.beginPath();
+        ctx.ellipse(bx, wakeY + Math.sin(time * 9 + i) * 2, s * 0.34, s * 0.12, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Water foam halo
+    const foam = 6 + Math.sin(time * 3.6 + team * 2) * 1.5;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    roundRectPath(ctx, x - foam, y - foam, w + foam * 2, h + foam * 2, 15);
+    ctx.fill();
+
+    // Submerged shadow
+    ctx.fillStyle = 'rgba(18, 72, 100, 0.32)';
+    roundRectPath(ctx, x - 3, y + 4, w + 6, h + 5, 12);
+    ctx.fill();
+
+    // Wooden log border
+    ctx.fillStyle = OCEAN_THEME.woodLog;
+    ctx.strokeStyle = OCEAN_THEME.outline;
+    ctx.lineWidth = 2.6;
+    roundRectPath(ctx, x - 4, y - 4, w + 8, h + 8, 12);
+    ctx.fill();
+    ctx.stroke();
+
+    // Alternating timber deck planks
+    for (let r = 0; r < rows; r++) {
+      for (let col = 0; col < cols; col++) {
+        ctx.fillStyle = (r + col) % 2 === 0 ? OCEAN_THEME.woodDeckA : OCEAN_THEME.woodDeckB;
+        ctx.fillRect(x + col * s, y + r * s, s, s);
+      }
+    }
+
+    ctx.strokeStyle = 'rgba(110, 72, 38, 0.3)';
+    ctx.lineWidth = 1.2;
+    for (let col = 1; col < cols; col++) {
+      ctx.beginPath();
+      ctx.moveTo(x + col * s, y);
+      ctx.lineTo(x + col * s, y + h);
+      ctx.stroke();
+    }
+    for (let r = 1; r < rows; r++) {
+      ctx.beginPath();
+      ctx.moveTo(x, y + r * s);
+      ctx.lineTo(x + w, y + r * s);
+      ctx.stroke();
+    }
+
+    // Team prow stripe
+    const prowPixelY = team === 0 ? y - 3 : y + h - 3;
+    ctx.fillStyle = team === 0 ? OCEAN_THEME.teamBlue : OCEAN_THEME.teamRed;
+    roundRectPath(ctx, x + 2, prowPixelY, w - 4, 6, 3);
+    ctx.fill();
+
+    // Rope corner knots
+    ctx.fillStyle = OCEAN_THEME.rope;
+    ctx.strokeStyle = OCEAN_THEME.outline;
+    ctx.lineWidth = 1.4;
+    for (const [kx, ky] of [
+      [x + 4, y + 4],
+      [x + w - 4, y + 4],
+      [x + 4, y + h - 4],
+      [x + w - 4, y + h - 4]
+    ]) {
+      ctx.beginPath();
+      ctx.arc(kx, ky, 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "tiny-raft-battle",
+  "version": "1.0.0",
+  "description": "Tiny Raft Battle — vertical physics-based kawaii raft construction & auto-battler",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "test": "node --test tests/engine.test.ts",
+    "test:e2e": "playwright test",
+    "balance": "node scripts/balance.mjs",
+    "serve": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "preact": "^10.29.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vite-plugin-singlefile": "^2.3.4"
+  }
+}

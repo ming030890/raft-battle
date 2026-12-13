@@ -1,0 +1,414 @@
+import { h } from 'preact';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { SoundManager } from '../../audio/sfx.ts';
+import { DEFAULT_RULES } from '../../config/rules.ts';
+import { RaftSimulation } from '../../engine/simulation.ts';
+import { RaftBattleRenderer } from '../../renderer/raftRenderer.ts';
+import type { OpponentSource, RaftBuild, RaftCyclePhase, SimEvent, SimResult } from '../../engine/types.ts';
+import { IconPause, IconPlay, IconReplay, IconShare, IconSkip, IconSound } from '../components/Icons.tsx';
+
+interface BattleScreenProps {
+  battleKey: number;
+  playerBuild: RaftBuild;
+  opponent: OpponentSource;
+  hasNextStage: boolean;
+  muted: boolean;
+  sfx: SoundManager;
+  onToggleMute: () => void;
+  onMarkBeaten: (opponentId: string) => void;
+  onReplay: () => void;
+  onNextStage: () => void;
+  onBackWorkshop: () => void;
+  onOpenOpponents: () => void;
+  onOpenShare: () => void;
+}
+
+interface HudState {
+  blueHp: number;
+  blueMax: number;
+  redHp: number;
+  redMax: number;
+  time: number;
+  phase: RaftCyclePhase;
+  collisions: number;
+  result: SimResult | null;
+}
+
+function phaseLabel(phase: RaftCyclePhase): string {
+  if (phase === 'approach') return 'Approach';
+  if (phase === 'contact') return 'Boarding';
+  return 'Retreat';
+}
+
+export function BattleScreen({
+  battleKey,
+  playerBuild,
+  opponent,
+  hasNextStage,
+  muted,
+  sfx,
+  onToggleMute,
+  onMarkBeaten,
+  onReplay,
+  onNextStage,
+  onBackWorkshop,
+  onOpenOpponents,
+  onOpenShare
+}: BattleScreenProps) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const simRef = useRef<RaftSimulation | null>(null);
+  const rendererRef = useRef<RaftBattleRenderer | null>(null);
+
+  const [paused, setPaused] = useState(false);
+  const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
+  const pausedRef = useRef(false);
+  const speedRef = useRef<0.5 | 1 | 2>(1);
+  pausedRef.current = paused;
+  speedRef.current = speed;
+
+  // Keep latest callbacks & frozen props in refs so [battleKey] is the ONLY simulation restart dependency!
+  const onMarkBeatenRef = useRef(onMarkBeaten);
+  onMarkBeatenRef.current = onMarkBeaten;
+  const sfxRef = useRef(sfx);
+  sfxRef.current = sfx;
+  const playerBuildRef = useRef(playerBuild);
+  playerBuildRef.current = playerBuild;
+  const opponentRef = useRef(opponent);
+  opponentRef.current = opponent;
+
+  const [hud, setHud] = useState<HudState>({
+    blueHp: 300,
+    blueMax: 300,
+    redHp: 300,
+    redMax: 300,
+    time: 0,
+    phase: 'approach',
+    collisions: 0,
+    result: null
+  });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const pBuild = playerBuildRef.current;
+    const opp = opponentRef.current;
+    const enemyBuild: RaftBuild = {
+      name: opp.data.name,
+      deck: opp.data.deck,
+      rails: opp.data.rails,
+      ram: opp.data.ram
+    };
+
+    const sim = new RaftSimulation(pBuild, enemyBuild);
+    simRef.current = sim;
+    const renderer = new RaftBattleRenderer(canvas);
+    rendererRef.current = renderer;
+
+    setPaused(false);
+    pausedRef.current = false;
+    setHud({
+      blueHp: 300,
+      blueMax: 300,
+      redHp: 300,
+      redMax: 300,
+      time: 0,
+      phase: 'approach',
+      collisions: 0,
+      result: null
+    });
+
+    sfxRef.current.playFightStart();
+
+    let finishedHandled = false;
+    let acc = 0;
+    let lastTs = performance.now();
+    let lastHudSync = 0;
+    let rafId = 0;
+
+    const triggerAudioForEvents = (events: SimEvent[]) => {
+      const sound = sfxRef.current;
+      let playedCollision = false;
+      let playedSplash = false;
+      let playedBomb = false;
+      let playedCannon = false;
+      let playedMelee = false;
+      let playedArrow = false;
+      for (const ev of events) {
+        if (ev.type === 'raft_collision' && !playedCollision) {
+          sound.playRaftCollision(Boolean(ev.ramHit));
+          playedCollision = true;
+        } else if (ev.type === 'splash' && !playedSplash) {
+          sound.playSplash();
+          playedSplash = true;
+        } else if (ev.type === 'bomb_explode' && !playedBomb) {
+          sound.playBomb();
+          playedBomb = true;
+        } else if (ev.type === 'cannon_fire' && !playedCannon) {
+          sound.playCannon();
+          playedCannon = true;
+        } else if (ev.type === 'rail_break') {
+          sound.playRailBreak();
+        } else if (ev.type === 'rail_hit') {
+          sound.playRailHit();
+        } else if (ev.type === 'charge') {
+          sound.playCharge();
+        } else if (ev.type === 'shield_block') {
+          sound.playShieldBlock();
+        } else if (ev.type === 'melee' && !playedMelee) {
+          sound.playMelee();
+          playedMelee = true;
+        } else if (ev.type === 'arrow_fire' && !playedArrow) {
+          sound.playArrow();
+          playedArrow = true;
+        }
+      }
+    };
+
+    const finishOnce = () => {
+      if (finishedHandled) return;
+      finishedHandled = true;
+      const res = sim.runToCompletion();
+      const snap = sim.getSnapshot();
+      setHud({
+        blueHp: Math.max(0, Math.round(snap.cabins[0]?.hp ?? 0)),
+        blueMax: snap.cabins[0]?.maxHp ?? 300,
+        redHp: Math.max(0, Math.round(snap.cabins[1]?.hp ?? 0)),
+        redMax: snap.cabins[1]?.maxHp ?? 300,
+        time: snap.time,
+        phase: snap.phase,
+        collisions: snap.collisionCount,
+        result: res
+      });
+      if (res.winner === 'team0') {
+        sfxRef.current.playVictory();
+        if (opp.kind === 'preset') {
+          onMarkBeatenRef.current(opp.id);
+        }
+      } else if (res.winner === 'team1') {
+        sfxRef.current.playDefeat();
+      } else {
+        sfxRef.current.playDraw();
+      }
+    };
+
+    const loop = (now: number) => {
+      const realDt = Math.min(0.05, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (!pausedRef.current && sim.status === 'running') {
+        acc += realDt * speedRef.current;
+        const stepDt = DEFAULT_RULES.dt;
+        let steps = 0;
+        while (acc >= stepDt && sim.status === 'running' && steps < 6) {
+          sim.step();
+          if (sim.events.length > 0) {
+            renderer.ingestEvents(sim.events);
+            triggerAudioForEvents(sim.events);
+          }
+          acc -= stepDt;
+          steps++;
+        }
+      }
+
+      const snap = sim.getSnapshot();
+      renderer.render(snap, pausedRef.current ? 0 : realDt);
+
+      if (sim.status !== 'running') {
+        finishOnce();
+      } else if (now - lastHudSync > 80) {
+        lastHudSync = now;
+        setHud({
+          blueHp: Math.max(0, Math.round(snap.cabins[0]?.hp ?? 0)),
+          blueMax: snap.cabins[0]?.maxHp ?? 300,
+          redHp: Math.max(0, Math.round(snap.cabins[1]?.hp ?? 0)),
+          redMax: snap.cabins[1]?.maxHp ?? 300,
+          time: snap.time,
+          phase: snap.phase,
+          collisions: snap.collisionCount,
+          result: null
+        });
+      }
+
+      rafId = requestAnimationFrame(loop);
+    };
+
+    rafId = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(rafId);
+      simRef.current = null;
+      rendererRef.current = null;
+    };
+  }, [battleKey]);
+
+  const handleSkip = () => {
+    const sim = simRef.current;
+    if (!sim || sim.status !== 'running') return;
+    sfx.playUiClick();
+    const res = sim.runToCompletion();
+    const snap = sim.getSnapshot();
+    rendererRef.current?.render(snap, 0.016);
+    setHud({
+      blueHp: Math.max(0, Math.round(snap.cabins[0]?.hp ?? 0)),
+      blueMax: snap.cabins[0]?.maxHp ?? 300,
+      redHp: Math.max(0, Math.round(snap.cabins[1]?.hp ?? 0)),
+      redMax: snap.cabins[1]?.maxHp ?? 300,
+      time: snap.time,
+      phase: snap.phase,
+      collisions: snap.collisionCount,
+      result: res
+    });
+    if (res.winner === 'team0') {
+      sfx.playVictory();
+      if (opponent.kind === 'preset') {
+        onMarkBeaten(opponent.id);
+      }
+    } else if (res.winner === 'team1') {
+      sfx.playDefeat();
+    } else {
+      sfx.playDraw();
+    }
+  };
+
+  const cycleSpeed = () => {
+    sfx.playUiClick();
+    setSpeed((prev) => (prev === 1 ? 2 : prev === 2 ? 0.5 : 1));
+  };
+
+  const bluePct = Math.max(0, Math.min(100, (hud.blueHp / hud.blueMax) * 100));
+  const redPct = Math.max(0, Math.min(100, (hud.redHp / hud.redMax) * 100));
+
+  return (
+    <div className="screen battle-screen" id="screen-battle">
+      <canvas ref={canvasRef} className="battle-canvas" id="battle-canvas" />
+
+      {/* Floating top Cabin HP & Cycle Phase HUD */}
+      <header className="battle-hud" id="battle-hud">
+        <div className="cabin-hp-box blue">
+          <div className="cabin-hp-label">
+            <span>You</span>
+            <strong id="hud-blue-hp">
+              {hud.blueHp}/{hud.blueMax}
+            </strong>
+          </div>
+          <div className="hp-track">
+            <div className="hp-fill blue" style={{ width: `${bluePct}%` }} />
+          </div>
+        </div>
+
+        <div className="battle-clock-box">
+          <strong className="battle-clock" id="hud-clock">
+            {hud.time.toFixed(1)}s
+          </strong>
+          <span className={`phase-chip phase-${hud.phase}`} id="hud-phase">
+            {phaseLabel(hud.phase)}
+          </span>
+        </div>
+
+        <div className="cabin-hp-box red">
+          <div className="cabin-hp-label">
+            <span>{opponent.data.name}</span>
+            <strong id="hud-red-hp">
+              {hud.redHp}/{hud.redMax}
+            </strong>
+          </div>
+          <div className="hp-track">
+            <div className="hp-fill red" style={{ width: `${redPct}%` }} />
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="icon-btn sm"
+          id="battle-btn-mute"
+          aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+          onClick={onToggleMute}
+        >
+          <IconSound muted={muted} size={16} />
+        </button>
+      </header>
+
+      {/* Outcome Overlay Banner */}
+      {hud.result && (
+        <div className="outcome-backdrop" id="battle-outcome">
+          <div className={`outcome-card ${hud.result.winner}`}>
+            <div className="outcome-kicker">
+              {hud.result.collisions} Raft Collisions · {hud.result.overboardCount[0] + hud.result.overboardCount[1]} Overboard Splashes
+            </div>
+            <h2 className="outcome-title" id="outcome-title">
+              {hud.result.winner === 'team0'
+                ? 'VICTORY!'
+                : hud.result.winner === 'team1'
+                  ? 'DEFEAT!'
+                  : 'DRAW!'}
+            </h2>
+            <p className="outcome-reason">{hud.result.reason}</p>
+
+            <div className="outcome-actions">
+              {hud.result.winner === 'team0' && hasNextStage && (
+                <button type="button" className="btn btn-primary" id="outcome-btn-next" onClick={onNextStage}>
+                  Next Rival →
+                </button>
+              )}
+              <button type="button" className="btn btn-accent" id="outcome-btn-edit" onClick={onBackWorkshop}>
+                Modify Raft
+              </button>
+              <div className="outcome-row">
+                <button type="button" className="btn btn-soft" id="outcome-btn-replay" onClick={onReplay}>
+                  <IconReplay size={15} /> Replay
+                </button>
+                <button type="button" className="btn btn-soft" id="outcome-btn-share" onClick={onOpenShare}>
+                  <IconShare size={15} /> Share
+                </button>
+                <button type="button" className="btn btn-soft" id="outcome-btn-list" onClick={onOpenOpponents}>
+                  Rivals
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Floating bottom playback controls */}
+      <div className="battle-controls" id="battle-controls">
+        <button
+          type="button"
+          className="ctrl-btn"
+          id="battle-btn-pause"
+          aria-label={paused ? 'Resume' : 'Pause'}
+          onClick={() => {
+            sfx.playUiClick();
+            setPaused((p) => !p);
+          }}
+        >
+          {paused ? <IconPlay size={16} /> : <IconPause size={16} />}
+        </button>
+
+        <button type="button" className="ctrl-btn speed" id="battle-btn-speed" onClick={cycleSpeed}>
+          {speed}×
+        </button>
+
+        <button
+          type="button"
+          className="ctrl-btn"
+          id="battle-btn-skip"
+          aria-label="Skip to result"
+          disabled={Boolean(hud.result)}
+          onClick={handleSkip}
+        >
+          <IconSkip size={16} />
+          <span>Skip</span>
+        </button>
+
+        <button type="button" className="ctrl-btn" id="battle-btn-replay" onClick={onReplay}>
+          <IconReplay size={15} />
+          <span>Replay</span>
+        </button>
+
+        <button type="button" className="ctrl-btn primary" id="battle-btn-edit" onClick={onBackWorkshop}>
+          Edit
+        </button>
+      </div>
+    </div>
+  );
+}
