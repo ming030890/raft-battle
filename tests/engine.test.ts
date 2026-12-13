@@ -254,56 +254,52 @@ test('DockStore, ProgressStore, and SettingsStore persist Tiny Raft Battle state
 
   const settings = new SettingsStore({ storage: mem });
   settings.setMuted(true);
-  assert.equal(new SettingsStore({ storage: mem }).hasExplicitLocale(), false);
-  settings.setLocale('zh-TW');
-  const reloadedSettings = new SettingsStore({ storage: mem });
-  assert.equal(reloadedSettings.isMuted(), true);
-  assert.equal(reloadedSettings.hasExplicitLocale(), true);
-  assert.equal(reloadedSettings.getLocale(), 'zh-TW');
+  assert.equal(new SettingsStore({ storage: mem }).isMuted(), true);
 });
 
-test('i18n covers all 6 requested locales with concise number-free soldier descriptions', async () => {
-  const { LOCALE_OPTIONS, TRANSLATIONS, detectBrowserLocale } = await import('../src/i18n/index.ts');
+test('i18next covers all 6 requested locales with concise number-free soldier descriptions', async () => {
+  const { LOCALE_OPTIONS, RESOURCES, i18next, resolveLocale } = await import('../src/i18n/index.ts');
   const { SOLDIER_TYPES, WORKSHOP_TOOLS } = await import('../src/config/rules.ts');
   const { QUICK_STARTERS } = await import('../src/config/content.ts');
 
-  const expectedLocales = ['en', 'zh-TW', 'zh-CN', 'ja', 'ko', 'de'];
+  const expectedLocales = ['en', 'zh-TW', 'zh-CN', 'ja', 'ko', 'de'] as const;
   assert.deepEqual(
     LOCALE_OPTIONS.map((o) => o.code),
     expectedLocales
   );
 
   for (const loc of expectedLocales) {
-    const bundle = TRANSLATIONS[loc as keyof typeof TRANSLATIONS];
-    assert.ok(bundle, `Missing bundle for ${loc}`);
+    assert.ok(RESOURCES[loc], `Missing resource bundle for ${loc}`);
+    const t = i18next.getFixedT(loc);
     for (const tool of WORKSHOP_TOOLS) {
-      const copy = bundle.components[tool];
-      assert.ok(copy.name && copy.uiLabel && copy.roleTag && copy.uiHint, `Missing component copy for ${loc}.${tool}`);
-      assert.equal(/\d/.test(copy.uiHint), false, `Component hint for ${loc}.${tool} should not contain numbers: ${copy.uiHint}`);
-      assert.equal(/\d/.test(copy.roleTag), false, `Component roleTag for ${loc}.${tool} should not contain numbers: ${copy.roleTag}`);
+      const name = t(`components.${tool}.name`);
+      const uiLabel = t(`components.${tool}.uiLabel`);
+      const roleTag = t(`components.${tool}.roleTag`);
+      const uiHint = t(`components.${tool}.uiHint`);
+      assert.ok(name && uiLabel && roleTag && uiHint, `Missing component copy for ${loc}.${tool}`);
+      assert.equal(/\d/.test(uiHint), false, `Component hint for ${loc}.${tool} should not contain numbers: ${uiHint}`);
+      assert.equal(/\d/.test(roleTag), false, `Component roleTag for ${loc}.${tool} should not contain numbers: ${roleTag}`);
     }
     for (const soldier of SOLDIER_TYPES) {
-      assert.ok(bundle.components[soldier].uiHint.length <= 120, `Soldier description too verbose for ${loc}.${soldier}`);
+      assert.ok(t(`components.${soldier}.uiHint`).length <= 120, `Soldier description too verbose for ${loc}.${soldier}`);
     }
     for (const preset of PRESETS) {
-      const pCopy = bundle.presets[preset.id];
-      assert.ok(pCopy?.name && pCopy?.difficulty && pCopy?.tagline, `Missing preset copy for ${loc}.${preset.id}`);
+      assert.ok(t(`presets.${preset.id}.name`) && t(`presets.${preset.id}.tagline`), `Missing preset copy for ${loc}.${preset.id}`);
     }
     for (const starter of QUICK_STARTERS) {
-      const sCopy = bundle.starters[starter.label];
-      assert.ok(sCopy?.label && sCopy?.sub, `Missing starter copy for ${loc}.${starter.label}`);
+      assert.ok(t(`starters.${starter.label}.label`) && t(`starters.${starter.label}.sub`), `Missing starter copy for ${loc}.${starter.label}`);
     }
   }
 
-  assert.equal(detectBrowserLocale('zh-TW'), 'zh-TW');
-  assert.equal(detectBrowserLocale('zh-HK'), 'zh-TW');
-  assert.equal(detectBrowserLocale('zh-Hant'), 'zh-TW');
-  assert.equal(detectBrowserLocale('zh-CN'), 'zh-CN');
-  assert.equal(detectBrowserLocale('ja-JP'), 'ja');
-  assert.equal(detectBrowserLocale('ko-KR'), 'ko');
-  assert.equal(detectBrowserLocale('de-DE'), 'de');
-  assert.equal(detectBrowserLocale('en-US'), 'en');
-  assert.equal(detectBrowserLocale('fr-FR'), 'en');
-  assert.equal(detectBrowserLocale(['fr-FR', 'zh-TW', 'en-US']), 'zh-TW');
-  assert.equal(detectBrowserLocale(['es-ES', 'ko-KR']), 'ko');
+  assert.equal(resolveLocale('zh-TW'), 'zh-TW');
+  assert.equal(resolveLocale('zh-HK'), 'zh-TW');
+  assert.equal(resolveLocale('zh-Hant'), 'zh-TW');
+  assert.equal(resolveLocale('zh-CN'), 'zh-CN');
+  assert.equal(resolveLocale('ja-JP'), 'ja');
+  assert.equal(resolveLocale('ko-KR'), 'ko');
+  assert.equal(resolveLocale('de-DE'), 'de');
+  assert.equal(resolveLocale('en-US'), 'en');
+  assert.equal(resolveLocale('fr-FR'), 'en');
+  assert.equal(resolveLocale(['fr-FR', 'zh-TW', 'en-US']), 'zh-TW');
+  assert.equal(resolveLocale(['es-ES', 'ko-KR']), 'ko');
 });

@@ -9,7 +9,7 @@ import {
   summarizeRaftBuild
 } from '../../engine/buildCode.ts';
 import type { RaftBuild } from '../../engine/types.ts';
-import { formatRaftSummary, translateShareError, useI18n } from '../../i18n/index.ts';
+import { formatRaftSummary, translateShareError, useTranslation } from '../../i18n/index.ts';
 import type { SavedRaft } from '../../storage/garageStore.ts';
 import { RaftThumb } from '../components/RaftThumb.tsx';
 
@@ -42,7 +42,7 @@ export function ShareModal({
   onBattleWithRaft,
   onImportAsOwn
 }: ShareModalProps) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const [mode, setMode] = useState<ShareModalMode>(initialMode);
   const [pasteText, setPasteText] = useState('');
   const [pasteError, setPasteError] = useState<string | null>(null);
@@ -58,22 +58,22 @@ export function ShareModal({
   const copyText = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopiedMsg(t.share.copied(label));
+      setCopiedMsg(t('share.copied', { label }));
     } catch {
-      setCopiedMsg(t.share.ready(label));
+      setCopiedMsg(t('share.ready', { label }));
     }
   };
 
   const handleCopyChallenge = () => {
-    const name = sanitizeRaftName(playerBuild.name, t.common.myRaft);
+    const name = sanitizeRaftName(playerBuild.name, t('common.myRaft'));
     const code = encodeRaftBuild(playerBuild);
-    const msg = t.share.challengeMessage(name, code);
-    void copyText(msg, t.share.challengeCardLabel);
+    const msg = t('share.challengeMessage', { name, code });
+    void copyText(msg, t('share.challengeCardLabel'));
   };
 
   const handleCopyLink = () => {
     const url = buildRaftShareUrl(window.location.href, playerBuild);
-    void copyText(url, t.share.duelLinkLabel);
+    void copyText(url, t('share.duelLinkLabel'));
   };
 
   const handleParsePaste = () => {
@@ -83,7 +83,7 @@ export function ShareModal({
       return;
     }
     const found: IncomingChallenge = {
-      name: parsed.build.name || t.common.friendRaft,
+      name: parsed.build.name || t('common.friendRaft'),
       code: parsed.code,
       build: parsed.build
     };
@@ -97,8 +97,8 @@ export function ShareModal({
     <div className="modal-backdrop" id="modal-share" onClick={onClose}>
       <div className="modal-card share-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h3>{t.share.titles[mode]}</h3>
-          <button type="button" className="icon-btn sm" id="share-btn-close" aria-label={t.common.close} onClick={onClose}>
+          <h3>{t(`share.titles.${mode}`)}</h3>
+          <button type="button" className="icon-btn sm" id="share-btn-close" aria-label={t('common.close')} onClick={onClose}>
             ✕
           </button>
         </div>
@@ -108,8 +108,8 @@ export function ShareModal({
             <div className="postcard">
               <RaftThumb build={playerBuild} width={116} height={96} team={0} />
               <div className="postcard-info">
-                <strong>{playerBuild.name || t.common.myRaft}</strong>
-                <span className="postcard-meta">{t.share.fleetCost(playerSummary.spent)}</span>
+                <strong>{playerBuild.name || t('common.myRaft')}</strong>
+                <span className="postcard-meta">{t('share.fleetCost', { spent: playerSummary.spent })}</span>
                 <p className="postcard-crew">{formatRaftSummary(playerBuild, t)}</p>
               </div>
             </div>
@@ -122,10 +122,10 @@ export function ShareModal({
 
             <div className="share-btn-stack">
               <button type="button" className="btn btn-primary" id="share-btn-copy-card" onClick={handleCopyChallenge}>
-                {t.share.copyChallenge}
+                {t('share.copyChallenge')}
               </button>
               <button type="button" className="btn btn-accent" id="share-btn-copy-link" onClick={handleCopyLink}>
-                {t.share.copyLink}
+                {t('share.copyLink')}
               </button>
               <button
                 type="button"
@@ -136,7 +136,7 @@ export function ShareModal({
                   setMode('paste');
                 }}
               >
-                {t.share.haveFriendCode}
+                {t('share.haveFriendCode')}
               </button>
             </div>
           </div>
@@ -144,22 +144,22 @@ export function ShareModal({
 
         {mode === 'paste' && (
           <div className="share-body" id="share-view-paste">
-            <p className="share-hint">{t.share.pasteHint}</p>
+            <p className="share-hint">{t('share.pasteHint')}</p>
             <textarea
               className="text-area"
               id="share-paste-input"
               rows={3}
-              placeholder={t.share.pastePlaceholder}
+              placeholder={t('share.pastePlaceholder')}
               value={pasteText}
               onInput={(e) => setPasteText((e.target as HTMLTextAreaElement).value)}
             />
             {pasteError && <div className="error-inline">{pasteError}</div>}
             <div className="share-btn-stack">
               <button type="button" className="btn btn-primary" id="share-btn-load" onClick={handleParsePaste}>
-                {t.share.inspectChallenger}
+                {t('share.inspectChallenger')}
               </button>
               <button type="button" className="btn btn-soft" onClick={() => setMode('share')}>
-                {t.share.backToMyRaft}
+                {t('share.backToMyRaft')}
               </button>
             </div>
           </div>
@@ -170,9 +170,9 @@ export function ShareModal({
             <div className="postcard rival">
               <RaftThumb build={challenge.build} width={116} height={96} team={1} />
               <div className="postcard-info">
-                <span className="rival-tag">{t.share.incomingRival}</span>
+                <span className="rival-tag">{t('share.incomingRival')}</span>
                 <strong id="challenger-name">{challenge.name}</strong>
-                <span className="postcard-meta">{t.share.fleetCost(challengeSummary.spent)}</span>
+                <span className="postcard-meta">{t('share.fleetCost', { spent: challengeSummary.spent })}</span>
                 <p className="postcard-crew">{formatRaftSummary(challenge.build, t)}</p>
               </div>
             </div>
@@ -184,7 +184,7 @@ export function ShareModal({
                 id="challenger-btn-pick"
                 onClick={() => setMode('pick')}
               >
-                {t.share.chooseRaftBattle}
+                {t('share.chooseRaftBattle')}
               </button>
               <button
                 type="button"
@@ -195,7 +195,7 @@ export function ShareModal({
                   onClose();
                 }}
               >
-                {t.share.saveCopy}
+                {t('share.saveCopy')}
               </button>
             </div>
           </div>
@@ -203,7 +203,7 @@ export function ShareModal({
 
         {mode === 'pick' && challenge && (
           <div className="share-body" id="share-view-pick">
-            <p className="share-hint">{t.share.pickHint(challenge.name)}</p>
+            <p className="share-hint">{t('share.pickHint', { name: challenge.name })}</p>
             <div className="pick-list">
               {savedRafts.map((raft) => (
                 <button
@@ -223,7 +223,8 @@ export function ShareModal({
                 </button>
               ))}
               {QUICK_STARTERS.slice(0, 2).map((st, idx) => {
-                const copy = t.starters[st.label] ?? { label: st.label, sub: st.sub };
+                const label = t(`starters.${st.label}.label`, { defaultValue: st.label });
+                const sub = t(`starters.${st.label}.sub`, { defaultValue: st.sub });
                 return (
                   <button
                     key={st.label}
@@ -237,8 +238,8 @@ export function ShareModal({
                   >
                     <RaftThumb build={st.build} width={60} height={52} team={0} />
                     <div className="pick-info">
-                      <strong>{t.share.starterSuffix(copy.label)}</strong>
-                      <span>{copy.sub}</span>
+                      <strong>{t('share.starterSuffix', { label })}</strong>
+                      <span>{sub}</span>
                     </div>
                   </button>
                 );

@@ -1,6 +1,6 @@
 import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { LOCALE_OPTIONS, useI18n, type Locale } from '../../i18n/index.ts';
+import { LOCALE_OPTIONS, useTranslation, type Locale } from '../../i18n/index.ts';
 import { IconGlobe } from './Icons.tsx';
 
 interface LanguagePickerProps {
@@ -9,7 +9,7 @@ interface LanguagePickerProps {
 }
 
 export function LanguagePicker({ id = 'btn-lang', onSelect }: LanguagePickerProps) {
-  const { locale, t, setLocale } = useI18n();
+  const { locale, t, setLocale } = useTranslation();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement | null>(null);
 
@@ -39,7 +39,7 @@ export function LanguagePicker({ id = 'btn-lang', onSelect }: LanguagePickerProp
         type="button"
         className="lang-btn"
         id={id}
-        aria-label={t.languageLabel}
+        aria-label={t('languageLabel')}
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen((v) => !v)}

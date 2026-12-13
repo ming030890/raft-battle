@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { SoundManager } from '../../audio/sfx.ts';
 import { DEFAULT_RULES } from '../../config/rules.ts';
 import { RaftSimulation } from '../../engine/simulation.ts';
-import { getOpponentDisplayName, translateOutcomeReason, useI18n } from '../../i18n/index.ts';
+import { getOpponentDisplayName, translateOutcomeReason, useTranslation } from '../../i18n/index.ts';
 import { RaftBattleRenderer } from '../../renderer/raftRenderer.ts';
 import type { OpponentSource, RaftBuild, RaftCyclePhase, SimEvent, SimResult } from '../../engine/types.ts';
 import { IconPause, IconPlay, IconReplay, IconShare, IconSkip, IconSound } from '../components/Icons.tsx';
@@ -50,7 +50,7 @@ export function BattleScreen({
   onOpenOpponents,
   onOpenShare
 }: BattleScreenProps) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const simRef = useRef<RaftSimulation | null>(null);
   const rendererRef = useRef<RaftBattleRenderer | null>(null);
@@ -71,8 +71,8 @@ export function BattleScreen({
   playerBuildRef.current = playerBuild;
   const opponentRef = useRef(opponent);
   opponentRef.current = opponent;
-  const splashLabelRef = useRef(t.battle.splash);
-  splashLabelRef.current = t.battle.splash;
+  const splashLabelRef = useRef(t('battle.splash'));
+  splashLabelRef.current = t('battle.splash');
 
   const [hud, setHud] = useState<HudState>({
     blueHp: 300,
@@ -284,7 +284,7 @@ export function BattleScreen({
       <header className="battle-hud" id="battle-hud">
         <div className="cabin-hp-box blue">
           <div className="cabin-hp-label">
-            <span>{t.common.you}</span>
+            <span>{t('common.you')}</span>
             <strong id="hud-blue-hp">
               {hud.blueHp}/{hud.blueMax}
             </strong>
@@ -299,7 +299,7 @@ export function BattleScreen({
             {hud.time.toFixed(1)}s
           </strong>
           <span className={`phase-chip phase-${hud.phase}`} id="hud-phase">
-            {t.battle.phases[hud.phase]}
+            {t(`battle.phases.${hud.phase}`)}
           </span>
         </div>
 
@@ -319,7 +319,7 @@ export function BattleScreen({
           type="button"
           className="icon-btn sm"
           id="battle-btn-mute"
-          aria-label={muted ? t.common.unmuteSound : t.common.muteSound}
+          aria-label={muted ? t('common.unmuteSound') : t('common.muteSound')}
           onClick={onToggleMute}
         >
           <IconSound muted={muted} size={16} />
@@ -331,38 +331,38 @@ export function BattleScreen({
         <div className="outcome-backdrop" id="battle-outcome">
           <div className={`outcome-card ${hud.result.winner}`}>
             <div className="outcome-kicker">
-              {t.battle.outcomeKicker(
-                hud.result.collisions,
-                hud.result.overboardCount[0] + hud.result.overboardCount[1]
-              )}
+              {t('battle.outcomeKicker', {
+                collisions: hud.result.collisions,
+                splashes: hud.result.overboardCount[0] + hud.result.overboardCount[1]
+              })}
             </div>
             <h2 className="outcome-title" id="outcome-title">
               {hud.result.winner === 'team0'
-                ? t.battle.victory
+                ? t('battle.victory')
                 : hud.result.winner === 'team1'
-                  ? t.battle.defeat
-                  : t.battle.draw}
+                  ? t('battle.defeat')
+                  : t('battle.draw')}
             </h2>
             <p className="outcome-reason">{translateOutcomeReason(hud.result, t)}</p>
 
             <div className="outcome-actions">
               {hud.result.winner === 'team0' && hasNextStage && (
                 <button type="button" className="btn btn-primary" id="outcome-btn-next" onClick={onNextStage}>
-                  {t.battle.nextRival}
+                  {t('battle.nextRival')}
                 </button>
               )}
               <button type="button" className="btn btn-accent" id="outcome-btn-edit" onClick={onBackWorkshop}>
-                {t.battle.modifyRaft}
+                {t('battle.modifyRaft')}
               </button>
               <div className="outcome-row">
                 <button type="button" className="btn btn-soft" id="outcome-btn-replay" onClick={onReplay}>
-                  <IconReplay size={15} /> {t.battle.replay}
+                  <IconReplay size={15} /> {t('battle.replay')}
                 </button>
                 <button type="button" className="btn btn-soft" id="outcome-btn-share" onClick={onOpenShare}>
-                  <IconShare size={15} /> {t.battle.share}
+                  <IconShare size={15} /> {t('battle.share')}
                 </button>
                 <button type="button" className="btn btn-soft" id="outcome-btn-list" onClick={onOpenOpponents}>
-                  {t.battle.rivals}
+                  {t('battle.rivals')}
                 </button>
               </div>
             </div>
@@ -376,7 +376,7 @@ export function BattleScreen({
           type="button"
           className="ctrl-btn"
           id="battle-btn-pause"
-          aria-label={paused ? t.battle.resume : t.battle.pause}
+          aria-label={paused ? t('battle.resume') : t('battle.pause')}
           onClick={() => {
             sfx.playUiClick();
             setPaused((p) => !p);
@@ -393,21 +393,21 @@ export function BattleScreen({
           type="button"
           className="ctrl-btn"
           id="battle-btn-skip"
-          aria-label={t.battle.skipAria}
+          aria-label={t('battle.skipAria')}
           disabled={Boolean(hud.result)}
           onClick={handleSkip}
         >
           <IconSkip size={16} />
-          <span>{t.battle.skip}</span>
+          <span>{t('battle.skip')}</span>
         </button>
 
         <button type="button" className="ctrl-btn" id="battle-btn-replay" onClick={onReplay}>
           <IconReplay size={15} />
-          <span>{t.battle.replay}</span>
+          <span>{t('battle.replay')}</span>
         </button>
 
         <button type="button" className="ctrl-btn primary" id="battle-btn-edit" onClick={onBackWorkshop}>
-          {t.battle.edit}
+          {t('battle.edit')}
         </button>
       </div>
     </div>

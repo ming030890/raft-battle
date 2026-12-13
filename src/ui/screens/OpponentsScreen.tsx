@@ -1,7 +1,7 @@
 import { h } from 'preact';
 import { PRESETS } from '../../engine/presets.ts';
 import type { PresetRaft } from '../../engine/types.ts';
-import { getPresetCopy, useI18n } from '../../i18n/index.ts';
+import { getPresetCopy, useTranslation } from '../../i18n/index.ts';
 import { IconHome, IconShare, IconSound } from '../components/Icons.tsx';
 import { RaftThumb } from '../components/RaftThumb.tsx';
 
@@ -22,23 +22,23 @@ export function OpponentsScreen({
   onSelectOpponent,
   onOpenShare
 }: OpponentsScreenProps) {
-  const { t } = useI18n();
+  const { t } = useTranslation();
 
   return (
     <div className="screen opponents-screen" id="screen-opponents">
       <header className="top-nav">
-        <button type="button" className="icon-btn" id="opp-btn-menu" aria-label={t.common.mainMenu} onClick={onBackMenu}>
+        <button type="button" className="icon-btn" id="opp-btn-menu" aria-label={t('common.mainMenu')} onClick={onBackMenu}>
           <IconHome />
         </button>
         <div className="top-nav-title">
-          <h2>{t.opponents.title}</h2>
-          <span className="top-nav-sub">{t.opponents.subtitle}</span>
+          <h2>{t('opponents.title')}</h2>
+          <span className="top-nav-sub">{t('opponents.subtitle')}</span>
         </div>
         <button
           type="button"
           className="icon-btn"
           id="opp-btn-mute"
-          aria-label={muted ? t.common.unmuteSound : t.common.muteSound}
+          aria-label={muted ? t('common.unmuteSound') : t('common.muteSound')}
           onClick={onToggleMute}
         >
           <IconSound muted={muted} />
@@ -62,17 +62,17 @@ export function OpponentsScreen({
                 <div className="opponent-head">
                   <span className="stage-chip">#{preset.stage}</span>
                   <strong className="opponent-name">{copy.name}</strong>
-                  {cleared && <span className="cleared-badge">{t.opponents.cleared}</span>}
+                  {cleared && <span className="cleared-badge">{t('opponents.cleared')}</span>}
                 </div>
                 <div className="opponent-meta">
-                  <span className="stars" aria-label={t.opponents.starsAria(preset.stars)}>
+                  <span className="stars" aria-label={t('opponents.starsAria', { stars: preset.stars })}>
                     {'★'.repeat(preset.stars)}
                     {'☆'.repeat(5 - preset.stars)}
                   </span>
                   <span className="diff-tag">{copy.difficulty}</span>
-                  {preset.ram && <span className="feat-tag">{t.opponents.ramTag}</span>}
+                  {preset.ram && <span className="feat-tag">{t('opponents.ramTag')}</span>}
                   {preset.rails.length > 0 && (
-                    <span className="feat-tag">{t.opponents.railsTag(preset.rails.length)}</span>
+                    <span className="feat-tag">{t('opponents.railsTag', { count: preset.rails.length })}</span>
                   )}
                 </div>
                 <p className="opponent-tagline">{copy.tagline}</p>
@@ -87,9 +87,9 @@ export function OpponentsScreen({
           </div>
           <div className="opponent-info">
             <div className="opponent-head">
-              <strong className="opponent-name">{t.opponents.friendTitle}</strong>
+              <strong className="opponent-name">{t('opponents.friendTitle')}</strong>
             </div>
-            <p className="opponent-tagline">{t.opponents.friendTagline}</p>
+            <p className="opponent-tagline">{t('opponents.friendTagline')}</p>
           </div>
         </button>
       </div>
