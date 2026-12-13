@@ -3,6 +3,7 @@ import { useState } from 'preact/hooks';
 import { QUICK_STARTERS } from '../../config/content.ts';
 import { summarizeRaftBuild } from '../../engine/buildCode.ts';
 import type { RaftBuild } from '../../engine/types.ts';
+import { formatRaftSummary, useI18n } from '../../i18n/index.ts';
 import type { SavedRaft } from '../../storage/garageStore.ts';
 import { RaftThumb } from '../components/RaftThumb.tsx';
 
@@ -27,6 +28,7 @@ export function DockModal({
   onDelete,
   onLoadStarter
 }: DockModalProps) {
+  const { t } = useI18n();
   const [tab, setTab] = useState<'saved' | 'starters'>('saved');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draftName, setDraftName] = useState('');
@@ -43,8 +45,8 @@ export function DockModal({
     <div className="modal-backdrop" id="modal-dock" onClick={onClose}>
       <div className="modal-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h3>My Rafts</h3>
-          <button type="button" className="icon-btn sm" id="dock-btn-close" aria-label="Close" onClick={onClose}>
+          <h3>{t.dock.title}</h3>
+          <button type="button" className="icon-btn sm" id="dock-btn-close" aria-label={t.common.close} onClick={onClose}>
             ✕
           </button>
         </div>
@@ -56,7 +58,7 @@ export function DockModal({
             id="dock-tab-saved"
             onClick={() => setTab('saved')}
           >
-            Saved ({rafts.length})
+            {t.dock.savedTab(rafts.length)}
           </button>
           <button
             type="button"
@@ -64,14 +66,14 @@ export function DockModal({
             id="dock-tab-starters"
             onClick={() => setTab('starters')}
           >
-            Starter Rafts
+            {t.dock.startersTab}
           </button>
         </div>
 
         {tab === 'saved' ? (
           <div className="dock-list" id="dock-list">
             <button type="button" className="btn btn-accent dock-new-btn" id="dock-btn-new" onClick={onCreateNew}>
-              + New Raft
+              {t.dock.newRaft}
             </button>
 
             {rafts.map((raft) => {
@@ -103,17 +105,17 @@ export function DockModal({
                           id="dock-rename-save"
                           onClick={() => commitRename(raft.id)}
                         >
-                          Save
+                          {t.dock.save}
                         </button>
                       </div>
                     ) : (
                       <div className="dock-name-row">
                         <strong>{raft.name}</strong>
-                        {isActive && <span className="active-chip">ACTIVE</span>}
+                        {isActive && <span className="active-chip">{t.dock.active}</span>}
                       </div>
                     )}
                     <div className="dock-sub">
-                      {summary.spent}g · {summary.summaryText}
+                      {summary.spent}g · {formatRaftSummary(raft, t)}
                     </div>
                     <div className="dock-card-actions">
                       {!isActive && (
@@ -125,7 +127,7 @@ export function DockModal({
                             onClose();
                           }}
                         >
-                          Use
+                          {t.dock.use}
                         </button>
                       )}
                       {!isEditing && (
@@ -137,7 +139,7 @@ export function DockModal({
                             setDraftName(raft.name);
                           }}
                         >
-                          Rename
+                          {t.dock.rename}
                         </button>
                       )}
                       {rafts.length > 1 && (
@@ -146,7 +148,7 @@ export function DockModal({
                           className="btn btn-xs btn-danger dock-btn-delete"
                           onClick={() => onDelete(raft.id)}
                         >
-                          Delete
+                          {t.dock.delete}
                         </button>
                       )}
                     </div>
@@ -157,28 +159,31 @@ export function DockModal({
           </div>
         ) : (
           <div className="dock-list" id="dock-starters-list">
-            {QUICK_STARTERS.map((st, idx) => (
-              <div key={st.label} className="dock-card">
-                <RaftThumb build={st.build} width={72} height={62} team={0} />
-                <div className="dock-card-body">
-                  <strong>{st.label}</strong>
-                  <div className="dock-sub">{st.sub}</div>
-                  <div className="dock-card-actions">
-                    <button
-                      type="button"
-                      className="btn btn-xs btn-primary"
-                      id={`starter-btn-${idx}`}
-                      onClick={() => {
-                        onLoadStarter(st.build);
-                        onClose();
-                      }}
-                    >
-                      Load Starter
-                    </button>
+            {QUICK_STARTERS.map((st, idx) => {
+              const copy = t.starters[st.label] ?? { label: st.label, sub: st.sub };
+              return (
+                <div key={st.label} className="dock-card">
+                  <RaftThumb build={st.build} width={72} height={62} team={0} />
+                  <div className="dock-card-body">
+                    <strong>{copy.label}</strong>
+                    <div className="dock-sub">{copy.sub}</div>
+                    <div className="dock-card-actions">
+                      <button
+                        type="button"
+                        className="btn btn-xs btn-primary"
+                        id={`starter-btn-${idx}`}
+                        onClick={() => {
+                          onLoadStarter({ ...st.build, name: copy.label });
+                          onClose();
+                        }}
+                      >
+                        {t.dock.loadStarter}
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

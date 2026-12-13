@@ -93,7 +93,7 @@ export class RaftBattleRenderer {
     return this.offsetY + y * this.scale;
   }
 
-  ingestEvents(events: SimEvent[]): void {
+  ingestEvents(events: SimEvent[], splashLabel = 'SPLASH!'): void {
     for (const ev of events) {
       const x = ev.x ?? DEFAULT_RULES.arenaWidth / 2;
       const y = ev.y ?? DEFAULT_RULES.contactY;
@@ -135,7 +135,7 @@ export class RaftBattleRenderer {
           age: 0,
           life: 0.65,
           lineWidth: 3.5,
-          label: 'SPLASH!'
+          label: splashLabel
         });
         this.rings.push({
           x,

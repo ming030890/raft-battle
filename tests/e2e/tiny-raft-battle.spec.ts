@@ -212,3 +212,41 @@ test('6. Portrait 390x844 and Desktop 1280x800 layout fit with zero horizontal o
   }
   expect(errors).toEqual([]);
 });
+
+test('7. Language switcher covers all 6 locales, persists selection, and translates workshop descriptions', async ({ page }) => {
+  const errors = trackRuntimeErrors(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+
+  const checks: Array<{ code: string; expectedTitle: string; expectedFight: string }> = [
+    { code: 'zh-TW', expectedTitle: '小小木筏大亂鬥', expectedFight: '出航開戰！' },
+    { code: 'zh-CN', expectedTitle: '小小木筏大乱斗', expectedFight: '出航开战！' },
+    { code: 'ja', expectedTitle: 'タイニーいかだバトル', expectedFight: '出航＆バトル！' },
+    { code: 'ko', expectedTitle: '타이니 뗏목 배틀', expectedFight: '출항 & 전투!' },
+    { code: 'de', expectedTitle: 'TINY RAFT BATTLE', expectedFight: 'AB & KÄMPFEN!' },
+    { code: 'en', expectedTitle: 'TINY RAFT BATTLE', expectedFight: 'SAIL & FIGHT!' }
+  ];
+
+  for (const c of checks) {
+    await page.click('#menu-btn-lang');
+    await expect(page.locator('#lang-menu')).toBeVisible();
+    await page.click(`#lang-opt-${c.code}`);
+    await expect(page.locator('.menu-title')).toHaveText(c.expectedTitle);
+
+    await page.click('#btn-menu-workshop');
+    await expect(page.locator('#ws-btn-fight')).toHaveText(c.expectedFight);
+    await page.click('#tool-shield');
+    const shieldCoach = (await page.locator('#ws-coach .ws-coach-msg').textContent()) || '';
+    expect(shieldCoach.length).toBeGreaterThan(5);
+    expect(/\d/.test(shieldCoach)).toBe(false);
+    await page.click('#ws-btn-menu');
+  }
+
+  // Verify persistence across reload
+  await page.click('#menu-btn-lang');
+  await page.click('#lang-opt-ja');
+  await page.reload();
+  await expect(page.locator('.menu-title')).toHaveText('タイニーいかだバトル');
+
+  expect(errors).toEqual([]);
+});

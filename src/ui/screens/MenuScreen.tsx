@@ -2,8 +2,10 @@ import { h } from 'preact';
 import { useEffect, useRef } from 'preact/hooks';
 import { PRESETS } from '../../engine/presets.ts';
 import { RaftSimulation } from '../../engine/simulation.ts';
+import { useI18n } from '../../i18n/index.ts';
 import { RaftBattleRenderer } from '../../renderer/raftRenderer.ts';
 import { IconAnchor, IconDock, IconShare, IconSound } from '../components/Icons.tsx';
+import { LanguagePicker } from '../components/LanguagePicker.tsx';
 
 interface MenuScreenProps {
   beatenCount: number;
@@ -28,6 +30,7 @@ export function MenuScreen({
   onOpenDock,
   onOpenShare
 }: MenuScreenProps) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
@@ -80,40 +83,41 @@ export function MenuScreen({
 
       <div className="menu-top-bar">
         <span className="pill-badge">
-          <IconAnchor size={14} /> {beatenCount}/{totalRivals} Rivals Cleared
+          <IconAnchor size={14} /> {t.menu.rivalsCleared(beatenCount, totalRivals)}
         </span>
-        <button
-          type="button"
-          className="icon-btn"
-          id="menu-btn-mute"
-          aria-label={muted ? 'Unmute sound' : 'Mute sound'}
-          onClick={onToggleMute}
-        >
-          <IconSound muted={muted} />
-        </button>
+        <div className="menu-top-actions">
+          <LanguagePicker id="menu-btn-lang" />
+          <button
+            type="button"
+            className="icon-btn"
+            id="menu-btn-mute"
+            aria-label={muted ? t.common.unmuteSound : t.common.muteSound}
+            onClick={onToggleMute}
+          >
+            <IconSound muted={muted} />
+          </button>
+        </div>
       </div>
 
       <div className="menu-center">
         <div className="menu-logo-card">
-          <div className="menu-kicker">PHYSICS RAFT AUTO-BATTLER</div>
-          <h1 className="menu-title">TINY RAFT BATTLE</h1>
-          <p className="menu-subtitle">
-            Lash wooden rafts, brace Cannons with Rails, ram rival decks, and knock foes overboard!
-          </p>
+          <div className="menu-kicker">{t.menu.kicker}</div>
+          <h1 className="menu-title">{t.menu.title}</h1>
+          <p className="menu-subtitle">{t.menu.subtitle}</p>
 
           <div className="menu-actions">
             <button type="button" className="btn btn-primary btn-lg" id="btn-menu-play" onClick={onPlayRivals}>
-              Play Rivals
+              {t.menu.playRivals}
             </button>
             <button type="button" className="btn btn-accent btn-lg" id="btn-menu-workshop" onClick={onOpenWorkshop}>
-              Raft Workshop
+              {t.menu.raftWorkshop}
             </button>
             <div className="menu-action-row">
               <button type="button" className="btn btn-soft" id="btn-menu-dock" onClick={onOpenDock}>
-                <IconDock size={16} /> My Rafts ({savedCount})
+                <IconDock size={16} /> {t.menu.myRafts(savedCount)}
               </button>
               <button type="button" className="btn btn-soft" id="btn-menu-share" onClick={onOpenShare}>
-                <IconShare size={16} /> Friend Duel
+                <IconShare size={16} /> {t.menu.friendDuel}
               </button>
             </div>
           </div>

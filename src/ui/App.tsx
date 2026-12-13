@@ -1,9 +1,10 @@
 import { h } from 'preact';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SoundManager } from '../audio/sfx.ts';
 import { parseRaftShareInput, summarizeRaftBuild } from '../engine/buildCode.ts';
 import { DEFAULT_PLAYER_RAFT, PRESETS } from '../engine/presets.ts';
 import type { OpponentSource, PresetRaft, RaftBuild } from '../engine/types.ts';
+import { I18nContext, getTranslations, type Locale } from '../i18n/index.ts';
 import { DockStore } from '../storage/garageStore.ts';
 import { ProgressStore } from '../storage/progressStore.ts';
 import { SettingsStore } from '../storage/settingsStore.ts';
@@ -60,6 +61,7 @@ export function App() {
 
   const [screen, setScreen] = useState<ScreenId>('menu');
   const [muted, setMuted] = useState<boolean>(settings.isMuted());
+  const [locale, setLocaleState] = useState<Locale>(settings.getLocale());
   const [beatenIds, setBeatenIds] = useState<Set<string>>(() => progress.getBeatenIds());
   const [rafts, setRafts] = useState(() => [...dock.getRafts()]);
   const [activeRaftId, setActiveRaftId] = useState<string | null>(() => dock.getActiveRaft()?.id ?? null);
@@ -75,6 +77,24 @@ export function App() {
     challenge: IncomingChallenge | null;
   }>({ open: false, mode: 'share', challenge: null });
 
+  const t = useMemo(() => getTranslations(locale), [locale]);
+
+  const setLocale = useCallback(
+    (next: Locale) => {
+      const saved = settings.setLocale(next);
+      setLocaleState(saved);
+      sfx.playUiClick();
+    },
+    [settings, sfx]
+  );
+
+  const i18nValue = useMemo(() => ({ locale, t, setLocale }), [locale, t, setLocale]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = t.appTitle;
+  }, [locale, t.appTitle]);
+
   const syncDock = useCallback(() => {
     setRafts([...dock.getRafts()]);
     setActiveRaftId(dock.getActiveRaft()?.id ?? null);
@@ -87,7 +107,7 @@ export function App() {
     const parsed = parseRaftShareInput(window.location.href);
     if (parsed.ok) {
       const challenge: IncomingChallenge = {
-        name: parsed.build.name || 'Friend Raft',
+        name: parsed.build.name || getTranslations(settings.getLocale()).common.friendRaft,
         code: parsed.code,
         build: parsed.build
       };
@@ -98,7 +118,7 @@ export function App() {
         // Ignore history restriction
       }
     }
-  }, []);
+  }, [settings]);
 
   const handleToggleMute = useCallback(() => {
     const next = settings.setMuted(!muted);
@@ -171,217 +191,219 @@ export function App() {
   const hasNextStage = opponent.kind === 'preset' && opponent.stage < PRESETS.length;
 
   return (
-    <div className="app-shell">
-      <main className="phone-frame">
-        {screen === 'menu' && (
-          <MenuScreen
-            beatenCount={beatenIds.size}
-            totalRivals={PRESETS.length}
-            savedCount={rafts.length}
-            muted={muted}
-            onToggleMute={handleToggleMute}
-            onPlayRivals={() => {
-              sfx.playUiClick();
-              setScreen('opponents');
-            }}
-            onOpenWorkshop={() => {
-              sfx.playUiClick();
-              setScreen('workshop');
-            }}
-            onOpenDock={() => {
-              sfx.playUiClick();
-              setDockOpen(true);
-            }}
-            onOpenShare={() => {
-              sfx.playUiClick();
-              setShareState({ open: true, mode: 'share', challenge: null });
-            }}
-          />
-        )}
-
-        {screen === 'opponents' && (
-          <OpponentsScreen
-            beatenIds={beatenIds}
-            muted={muted}
-            onToggleMute={handleToggleMute}
-            onBackMenu={() => {
-              sfx.playUiClick();
-              setScreen('menu');
-            }}
-            onSelectOpponent={handleSelectOpponent}
-            onOpenShare={() => {
-              sfx.playUiClick();
-              setShareState({ open: true, mode: 'paste', challenge: null });
-            }}
-          />
-        )}
-
-        {screen === 'workshop' && (
-          <WorkshopScreen
-            workshop={workshop}
-            revision={workshopRev}
-            opponent={opponent}
-            activeRaftName={activeRaft?.name ?? 'My Raft'}
-            muted={muted}
-            sfx={sfx}
-            onBuildMutated={handleBuildMutated}
-            onToggleMute={handleToggleMute}
-            onBackMenu={() => {
-              sfx.playUiClick();
-              setScreen('menu');
-            }}
-            onOpenOpponents={() => {
-              sfx.playUiClick();
-              setScreen('opponents');
-            }}
-            onOpenDock={() => {
-              sfx.playUiClick();
-              setDockOpen(true);
-            }}
-            onOpenShare={() => {
-              sfx.playUiClick();
-              setShareState({ open: true, mode: 'share', challenge: null });
-            }}
-            onStartBattle={handleStartBattle}
-          />
-        )}
-
-        {screen === 'battle' && battleSession && (
-          <BattleScreen
-            battleKey={battleSession.key}
-            playerBuild={battleSession.playerBuild}
-            opponent={battleSession.opponent}
-            hasNextStage={hasNextStage}
-            muted={muted}
-            sfx={sfx}
-            onToggleMute={handleToggleMute}
-            onMarkBeaten={handleMarkBeaten}
-            onReplay={handleReplay}
-            onNextStage={handleNextStage}
-            onBackWorkshop={() => {
-              sfx.playUiClick();
-              setScreen('workshop');
-            }}
-            onOpenOpponents={() => {
-              sfx.playUiClick();
-              setScreen('opponents');
-            }}
-            onOpenShare={() => {
-              sfx.playUiClick();
-              setShareState({ open: true, mode: 'share', challenge: null });
-            }}
-          />
-        )}
-
-        {dockOpen && (
-          <DockModal
-            rafts={rafts}
-            activeId={activeRaftId}
-            onClose={() => {
-              sfx.playUiClick();
-              setDockOpen(false);
-            }}
-            onSelect={(id) => {
-              const target = dock.selectRaft(id);
-              if (target) {
-                workshop.loadBuild(target);
-                syncDock();
-                setWorkshopRev((r) => r + 1);
-                sfx.playPlace();
-              }
-            }}
-            onCreateNew={() => {
-              const res = dock.createRaft({
-                name: `Raft #${rafts.length + 1}`,
-                deck: [{ type: 'cabin', col: 2, row: 3 }],
-                rails: [],
-                ram: null,
-                isCustom: true
-              });
-              if (res.ok) {
-                workshop.loadBuild(res.raft);
-                syncDock();
-                setWorkshopRev((r) => r + 1);
-                sfx.playPlace();
-              } else {
-                sfx.playError();
-              }
-            }}
-            onRename={(id, name) => {
-              const updated = dock.renameRaft(id, name);
-              if (updated) {
-                if (updated.id === activeRaftId) {
-                  workshop.build.name = updated.name;
-                }
-                syncDock();
-                setWorkshopRev((r) => r + 1);
+    <I18nContext.Provider value={i18nValue}>
+      <div className="app-shell">
+        <main className="phone-frame">
+          {screen === 'menu' && (
+            <MenuScreen
+              beatenCount={beatenIds.size}
+              totalRivals={PRESETS.length}
+              savedCount={rafts.length}
+              muted={muted}
+              onToggleMute={handleToggleMute}
+              onPlayRivals={() => {
                 sfx.playUiClick();
-              }
-            }}
-            onDelete={(id) => {
-              const res = dock.deleteRaft(id);
-              if (res.deleted) {
-                if (res.replacement) workshop.loadBuild(res.replacement);
-                syncDock();
-                setWorkshopRev((r) => r + 1);
-                sfx.playRemove();
-              }
-            }}
-            onLoadStarter={(starter) => {
-              workshop.loadBuild(starter);
-              dock.saveActiveBuild(starter, { markCustom: true });
-              syncDock();
-              setWorkshopRev((r) => r + 1);
-              sfx.playPlace();
-              setScreen('workshop');
-            }}
-          />
-        )}
+                setScreen('opponents');
+              }}
+              onOpenWorkshop={() => {
+                sfx.playUiClick();
+                setScreen('workshop');
+              }}
+              onOpenDock={() => {
+                sfx.playUiClick();
+                setDockOpen(true);
+              }}
+              onOpenShare={() => {
+                sfx.playUiClick();
+                setShareState({ open: true, mode: 'share', challenge: null });
+              }}
+            />
+          )}
 
-        {shareState.open && (
-          <ShareModal
-            initialMode={shareState.mode}
-            playerBuild={workshop.build}
-            savedRafts={rafts}
-            incomingChallenge={shareState.challenge}
-            onClose={() => {
-              sfx.playUiClick();
-              setShareState((s) => ({ ...s, open: false }));
-            }}
-            onChallengeFound={(challenge) => {
-              sfx.playPlace();
-              setShareState((s) => ({ ...s, challenge }));
-            }}
-            onBattleWithRaft={(chosenRaft, challenge) => {
-              const oppSource: OpponentSource = {
-                kind: 'code',
-                id: `code-${challenge.code.slice(0, 12)}`,
-                data: {
-                  id: `code-${challenge.code.slice(0, 12)}`,
-                  name: challenge.name,
-                  tagline: summarizeRaftBuild(challenge.build).summaryText,
-                  deck: challenge.build.deck,
-                  rails: challenge.build.rails,
-                  ram: challenge.build.ram
+          {screen === 'opponents' && (
+            <OpponentsScreen
+              beatenIds={beatenIds}
+              muted={muted}
+              onToggleMute={handleToggleMute}
+              onBackMenu={() => {
+                sfx.playUiClick();
+                setScreen('menu');
+              }}
+              onSelectOpponent={handleSelectOpponent}
+              onOpenShare={() => {
+                sfx.playUiClick();
+                setShareState({ open: true, mode: 'paste', challenge: null });
+              }}
+            />
+          )}
+
+          {screen === 'workshop' && (
+            <WorkshopScreen
+              workshop={workshop}
+              revision={workshopRev}
+              opponent={opponent}
+              activeRaftName={activeRaft?.name ?? t.common.myRaft}
+              muted={muted}
+              sfx={sfx}
+              onBuildMutated={handleBuildMutated}
+              onToggleMute={handleToggleMute}
+              onBackMenu={() => {
+                sfx.playUiClick();
+                setScreen('menu');
+              }}
+              onOpenOpponents={() => {
+                sfx.playUiClick();
+                setScreen('opponents');
+              }}
+              onOpenDock={() => {
+                sfx.playUiClick();
+                setDockOpen(true);
+              }}
+              onOpenShare={() => {
+                sfx.playUiClick();
+                setShareState({ open: true, mode: 'share', challenge: null });
+              }}
+              onStartBattle={handleStartBattle}
+            />
+          )}
+
+          {screen === 'battle' && battleSession && (
+            <BattleScreen
+              battleKey={battleSession.key}
+              playerBuild={battleSession.playerBuild}
+              opponent={battleSession.opponent}
+              hasNextStage={hasNextStage}
+              muted={muted}
+              sfx={sfx}
+              onToggleMute={handleToggleMute}
+              onMarkBeaten={handleMarkBeaten}
+              onReplay={handleReplay}
+              onNextStage={handleNextStage}
+              onBackWorkshop={() => {
+                sfx.playUiClick();
+                setScreen('workshop');
+              }}
+              onOpenOpponents={() => {
+                sfx.playUiClick();
+                setScreen('opponents');
+              }}
+              onOpenShare={() => {
+                sfx.playUiClick();
+                setShareState({ open: true, mode: 'share', challenge: null });
+              }}
+            />
+          )}
+
+          {dockOpen && (
+            <DockModal
+              rafts={rafts}
+              activeId={activeRaftId}
+              onClose={() => {
+                sfx.playUiClick();
+                setDockOpen(false);
+              }}
+              onSelect={(id) => {
+                const target = dock.selectRaft(id);
+                if (target) {
+                  workshop.loadBuild(target);
+                  syncDock();
+                  setWorkshopRev((r) => r + 1);
+                  sfx.playPlace();
                 }
-              };
-              launchBattle(chosenRaft, oppSource);
-            }}
-            onImportAsOwn={(build, name) => {
-              const res = dock.importRaft(build, { name });
-              if (res.ok) {
-                workshop.loadBuild(res.raft);
+              }}
+              onCreateNew={() => {
+                const res = dock.createRaft({
+                  name: t.common.raftNumber(rafts.length + 1),
+                  deck: [{ type: 'cabin', col: 2, row: 3 }],
+                  rails: [],
+                  ram: null,
+                  isCustom: true
+                });
+                if (res.ok) {
+                  workshop.loadBuild(res.raft);
+                  syncDock();
+                  setWorkshopRev((r) => r + 1);
+                  sfx.playPlace();
+                } else {
+                  sfx.playError();
+                }
+              }}
+              onRename={(id, name) => {
+                const updated = dock.renameRaft(id, name);
+                if (updated) {
+                  if (updated.id === activeRaftId) {
+                    workshop.build.name = updated.name;
+                  }
+                  syncDock();
+                  setWorkshopRev((r) => r + 1);
+                  sfx.playUiClick();
+                }
+              }}
+              onDelete={(id) => {
+                const res = dock.deleteRaft(id);
+                if (res.deleted) {
+                  if (res.replacement) workshop.loadBuild(res.replacement);
+                  syncDock();
+                  setWorkshopRev((r) => r + 1);
+                  sfx.playRemove();
+                }
+              }}
+              onLoadStarter={(starter) => {
+                workshop.loadBuild(starter);
+                dock.saveActiveBuild(starter, { markCustom: true });
                 syncDock();
                 setWorkshopRev((r) => r + 1);
                 sfx.playPlace();
                 setScreen('workshop');
-              } else {
-                sfx.playError();
-              }
-            }}
-          />
-        )}
-      </main>
-    </div>
+              }}
+            />
+          )}
+
+          {shareState.open && (
+            <ShareModal
+              initialMode={shareState.mode}
+              playerBuild={workshop.build}
+              savedRafts={rafts}
+              incomingChallenge={shareState.challenge}
+              onClose={() => {
+                sfx.playUiClick();
+                setShareState((s) => ({ ...s, open: false }));
+              }}
+              onChallengeFound={(challenge) => {
+                sfx.playPlace();
+                setShareState((s) => ({ ...s, challenge }));
+              }}
+              onBattleWithRaft={(chosenRaft, challenge) => {
+                const oppSource: OpponentSource = {
+                  kind: 'code',
+                  id: `code-${challenge.code.slice(0, 12)}`,
+                  data: {
+                    id: `code-${challenge.code.slice(0, 12)}`,
+                    name: challenge.name,
+                    tagline: summarizeRaftBuild(challenge.build).summaryText,
+                    deck: challenge.build.deck,
+                    rails: challenge.build.rails,
+                    ram: challenge.build.ram
+                  }
+                };
+                launchBattle(chosenRaft, oppSource);
+              }}
+              onImportAsOwn={(build, name) => {
+                const res = dock.importRaft(build, { name });
+                if (res.ok) {
+                  workshop.loadBuild(res.raft);
+                  syncDock();
+                  setWorkshopRev((r) => r + 1);
+                  sfx.playPlace();
+                  setScreen('workshop');
+                } else {
+                  sfx.playError();
+                }
+              }}
+            />
+          )}
+        </main>
+      </div>
+    </I18nContext.Provider>
   );
 }

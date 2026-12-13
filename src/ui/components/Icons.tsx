@@ -132,3 +132,14 @@ export function IconAnchor({ size = 18 }: IconProps) {
     </svg>
   );
 }
+
+export function IconGlobe({ size = 17 }: IconProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="M2.5 12h19" />
+      <path d="M12 2.5a14.5 14.5 0 0 1 0 19" />
+      <path d="M12 2.5a14.5 14.5 0 0 0 0 19" />
+    </svg>
+  );
+}

@@ -3,11 +3,13 @@ import { useMemo, useState } from 'preact/hooks';
 import { QUICK_STARTERS } from '../../config/content.ts';
 import {
   buildRaftShareUrl,
-  formatRaftChallenge,
+  encodeRaftBuild,
   parseRaftShareInput,
+  sanitizeRaftName,
   summarizeRaftBuild
 } from '../../engine/buildCode.ts';
 import type { RaftBuild } from '../../engine/types.ts';
+import { formatRaftSummary, translateShareError, useI18n } from '../../i18n/index.ts';
 import type { SavedRaft } from '../../storage/garageStore.ts';
 import { RaftThumb } from '../components/RaftThumb.tsx';
 
@@ -40,6 +42,7 @@ export function ShareModal({
   onBattleWithRaft,
   onImportAsOwn
 }: ShareModalProps) {
+  const { t } = useI18n();
   const [mode, setMode] = useState<ShareModalMode>(initialMode);
   const [pasteText, setPasteText] = useState('');
   const [pasteError, setPasteError] = useState<string | null>(null);
@@ -55,30 +58,32 @@ export function ShareModal({
   const copyText = async (text: string, label: string) => {
     try {
       await navigator.clipboard.writeText(text);
-      setCopiedMsg(`${label} copied!`);
+      setCopiedMsg(t.share.copied(label));
     } catch {
-      setCopiedMsg(`${label} ready!`);
+      setCopiedMsg(t.share.ready(label));
     }
   };
 
   const handleCopyChallenge = () => {
-    const msg = formatRaftChallenge(playerBuild);
-    void copyText(msg, 'Challenge card');
+    const name = sanitizeRaftName(playerBuild.name, t.common.myRaft);
+    const code = encodeRaftBuild(playerBuild);
+    const msg = t.share.challengeMessage(name, code);
+    void copyText(msg, t.share.challengeCardLabel);
   };
 
   const handleCopyLink = () => {
     const url = buildRaftShareUrl(window.location.href, playerBuild);
-    void copyText(url, 'Duel link');
+    void copyText(url, t.share.duelLinkLabel);
   };
 
   const handleParsePaste = () => {
     const parsed = parseRaftShareInput(pasteText);
     if (!parsed.ok) {
-      setPasteError(parsed.error);
+      setPasteError(translateShareError(parsed.error, t));
       return;
     }
     const found: IncomingChallenge = {
-      name: parsed.build.name || 'Friend Raft',
+      name: parsed.build.name || t.common.friendRaft,
       code: parsed.code,
       build: parsed.build
     };
@@ -92,16 +97,8 @@ export function ShareModal({
     <div className="modal-backdrop" id="modal-share" onClick={onClose}>
       <div className="modal-card share-card" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <h3>
-            {mode === 'share'
-              ? 'Share Your Raft'
-              : mode === 'paste'
-                ? 'Enter Friend Code'
-                : mode === 'challenger'
-                  ? 'Challenger Arrived!'
-                  : 'Pick Your Raft'}
-          </h3>
-          <button type="button" className="icon-btn sm" id="share-btn-close" aria-label="Close" onClick={onClose}>
+          <h3>{t.share.titles[mode]}</h3>
+          <button type="button" className="icon-btn sm" id="share-btn-close" aria-label={t.common.close} onClick={onClose}>
             ✕
           </button>
         </div>
@@ -111,9 +108,9 @@ export function ShareModal({
             <div className="postcard">
               <RaftThumb build={playerBuild} width={116} height={96} team={0} />
               <div className="postcard-info">
-                <strong>{playerBuild.name || 'My Raft'}</strong>
-                <span className="postcard-meta">{playerSummary.spent}g Fleet</span>
-                <p className="postcard-crew">{playerSummary.summaryText}</p>
+                <strong>{playerBuild.name || t.common.myRaft}</strong>
+                <span className="postcard-meta">{t.share.fleetCost(playerSummary.spent)}</span>
+                <p className="postcard-crew">{formatRaftSummary(playerBuild, t)}</p>
               </div>
             </div>
 
@@ -125,10 +122,10 @@ export function ShareModal({
 
             <div className="share-btn-stack">
               <button type="button" className="btn btn-primary" id="share-btn-copy-card" onClick={handleCopyChallenge}>
-                Copy Challenge Message
+                {t.share.copyChallenge}
               </button>
               <button type="button" className="btn btn-accent" id="share-btn-copy-link" onClick={handleCopyLink}>
-                Copy Direct Duel Link
+                {t.share.copyLink}
               </button>
               <button
                 type="button"
@@ -139,7 +136,7 @@ export function ShareModal({
                   setMode('paste');
                 }}
               >
-                Have a Friend&apos;s Code? Paste It →
+                {t.share.haveFriendCode}
               </button>
             </div>
           </div>
@@ -147,22 +144,22 @@ export function ShareModal({
 
         {mode === 'paste' && (
           <div className="share-body" id="share-view-paste">
-            <p className="share-hint">Paste a friend&apos;s TR1- raft code or full challenge link below:</p>
+            <p className="share-hint">{t.share.pasteHint}</p>
             <textarea
               className="text-area"
               id="share-paste-input"
               rows={3}
-              placeholder="Paste TR1-... code or duel link"
+              placeholder={t.share.pastePlaceholder}
               value={pasteText}
               onInput={(e) => setPasteText((e.target as HTMLTextAreaElement).value)}
             />
             {pasteError && <div className="error-inline">{pasteError}</div>}
             <div className="share-btn-stack">
               <button type="button" className="btn btn-primary" id="share-btn-load" onClick={handleParsePaste}>
-                Inspect Challenger
+                {t.share.inspectChallenger}
               </button>
               <button type="button" className="btn btn-soft" onClick={() => setMode('share')}>
-                ← Back to My Raft
+                {t.share.backToMyRaft}
               </button>
             </div>
           </div>
@@ -173,10 +170,10 @@ export function ShareModal({
             <div className="postcard rival">
               <RaftThumb build={challenge.build} width={116} height={96} team={1} />
               <div className="postcard-info">
-                <span className="rival-tag">INCOMING RIVAL</span>
+                <span className="rival-tag">{t.share.incomingRival}</span>
                 <strong id="challenger-name">{challenge.name}</strong>
-                <span className="postcard-meta">{challengeSummary.spent}g Fleet</span>
-                <p className="postcard-crew">{challengeSummary.summaryText}</p>
+                <span className="postcard-meta">{t.share.fleetCost(challengeSummary.spent)}</span>
+                <p className="postcard-crew">{formatRaftSummary(challenge.build, t)}</p>
               </div>
             </div>
 
@@ -187,7 +184,7 @@ export function ShareModal({
                 id="challenger-btn-pick"
                 onClick={() => setMode('pick')}
               >
-                Choose Raft &amp; Battle!
+                {t.share.chooseRaftBattle}
               </button>
               <button
                 type="button"
@@ -198,7 +195,7 @@ export function ShareModal({
                   onClose();
                 }}
               >
-                Save Copy to My Rafts
+                {t.share.saveCopy}
               </button>
             </div>
           </div>
@@ -206,7 +203,7 @@ export function ShareModal({
 
         {mode === 'pick' && challenge && (
           <div className="share-body" id="share-view-pick">
-            <p className="share-hint">Pick one of your saved rafts or a quick starter to duel {challenge.name}:</p>
+            <p className="share-hint">{t.share.pickHint(challenge.name)}</p>
             <div className="pick-list">
               {savedRafts.map((raft) => (
                 <button
@@ -221,28 +218,31 @@ export function ShareModal({
                   <RaftThumb build={raft} width={60} height={52} team={0} />
                   <div className="pick-info">
                     <strong>{raft.name}</strong>
-                    <span>{summarizeRaftBuild(raft).summaryText}</span>
+                    <span>{formatRaftSummary(raft, t)}</span>
                   </div>
                 </button>
               ))}
-              {QUICK_STARTERS.slice(0, 2).map((st, idx) => (
-                <button
-                  key={st.label}
-                  type="button"
-                  className="pick-row starter"
-                  id={`pick-starter-${idx}`}
-                  onClick={() => {
-                    onBattleWithRaft(st.build, challenge);
-                    onClose();
-                  }}
-                >
-                  <RaftThumb build={st.build} width={60} height={52} team={0} />
-                  <div className="pick-info">
-                    <strong>{st.label} (Starter)</strong>
-                    <span>{st.sub}</span>
-                  </div>
-                </button>
-              ))}
+              {QUICK_STARTERS.slice(0, 2).map((st, idx) => {
+                const copy = t.starters[st.label] ?? { label: st.label, sub: st.sub };
+                return (
+                  <button
+                    key={st.label}
+                    type="button"
+                    className="pick-row starter"
+                    id={`pick-starter-${idx}`}
+                    onClick={() => {
+                      onBattleWithRaft(st.build, challenge);
+                      onClose();
+                    }}
+                  >
+                    <RaftThumb build={st.build} width={60} height={52} team={0} />
+                    <div className="pick-info">
+                      <strong>{t.share.starterSuffix(copy.label)}</strong>
+                      <span>{copy.sub}</span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

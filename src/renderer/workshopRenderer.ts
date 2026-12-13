@@ -33,6 +33,7 @@ export interface WorkshopRenderState {
   moveMode: boolean;
   openProwCount: number;
   time: number;
+  channelLabel?: string;
 }
 
 export class WorkshopRenderer {
@@ -214,7 +215,7 @@ export class WorkshopRenderer {
       ctx.font = '800 9.5px "Nunito", "Quicksand", system-ui, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('▲ COLLISION CHANNEL ▼', this.cssW / 2, midY + 0.5);
+      ctx.fillText(state.channelLabel ?? '▲ COLLISION CHANNEL ▼', this.cssW / 2, midY + 0.5);
       ctx.restore();
     }
 

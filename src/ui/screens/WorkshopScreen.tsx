@@ -2,7 +2,12 @@ import { h } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SoundManager } from '../../audio/sfx.ts';
 import { COMPONENTS, DEFAULT_RULES, WORKSHOP_TOOLS, isDeckUnitType } from '../../config/rules.ts';
-import { railEdgeLabel } from '../../renderer/mascots.ts';
+import {
+  getOpponentDisplayName,
+  translateValidationError,
+  translateWorkshopReason,
+  useI18n
+} from '../../i18n/index.ts';
 import { WorkshopRenderer, type WorkshopSelection } from '../../renderer/workshopRenderer.ts';
 import type { OpponentSource, RaftBuild, ToolType } from '../../engine/types.ts';
 import {
@@ -49,6 +54,7 @@ export function WorkshopScreen({
   onOpenShare,
   onStartBattle
 }: WorkshopScreenProps) {
+  const { t } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<WorkshopRenderer | null>(null);
   const [activeTool, setActiveTool] = useState<ToolType>('swordsman');
@@ -73,7 +79,8 @@ export function WorkshopScreen({
     activeTool,
     selected,
     moveMode,
-    openProwCount: validation.openProwCount
+    openProwCount: validation.openProwCount,
+    channelLabel: t.workshop.collisionChannel
   });
   renderStateRef.current = {
     playerBuild: workshop.build,
@@ -81,7 +88,8 @@ export function WorkshopScreen({
     activeTool,
     selected,
     moveMode,
-    openProwCount: validation.openProwCount
+    openProwCount: validation.openProwCount,
+    channelLabel: t.workshop.collisionChannel
   };
 
   useEffect(() => {
@@ -147,7 +155,7 @@ export function WorkshopScreen({
           onBuildMutated();
         } else {
           sfx.playError();
-          flashNotice(res.reason || 'Cannot move there.');
+          flashNotice(translateWorkshopReason(res.reason, t.workshop.cannotMove, t));
         }
         return;
       }
@@ -175,7 +183,7 @@ export function WorkshopScreen({
           onBuildMutated();
         } else {
           sfx.playError();
-          flashNotice(res.reason || 'Cannot mount Ram.');
+          flashNotice(translateWorkshopReason(res.reason, t.workshop.cannotMountRam, t));
         }
         return;
       }
@@ -211,7 +219,7 @@ export function WorkshopScreen({
           onBuildMutated();
         } else {
           sfx.playError();
-          flashNotice(res.reason || 'Cannot place Rail.');
+          flashNotice(translateWorkshopReason(res.reason, t.workshop.cannotPlaceRail, t));
         }
         return;
       }
@@ -234,13 +242,13 @@ export function WorkshopScreen({
           onBuildMutated();
         } else {
           sfx.playError();
-          flashNotice(res.reason || 'Cannot remove.');
+          flashNotice(translateWorkshopReason(res.reason, t.workshop.cannotRemove, t));
         }
         return;
       }
 
       if (activeTool === 'rail') {
-        flashNotice('Tap the glowing wooden deck rim on Left, Right, or Rear edges to mount Rails!');
+        flashNotice(t.workshop.railEdgeHint);
         sfx.playUiClick();
         return;
       }
@@ -254,7 +262,7 @@ export function WorkshopScreen({
           onBuildMutated();
         } else {
           sfx.playError();
-          flashNotice(res.reason || 'Cannot mount Ram.');
+          flashNotice(translateWorkshopReason(res.reason, t.workshop.cannotMountRam, t));
         }
         return;
       }
@@ -276,7 +284,7 @@ export function WorkshopScreen({
           onBuildMutated();
         } else {
           sfx.playError();
-          flashNotice(res.reason || 'Cannot place component.');
+          flashNotice(translateWorkshopReason(res.reason, t.workshop.cannotPlace, t));
         }
       }
     }
@@ -290,8 +298,8 @@ export function WorkshopScreen({
       return {
         locked: false,
         type: 'ram' as const,
-        title: `${COMPONENTS.ram.name} (Col ${selected.col + 1})`,
-        hint: COMPONENTS.ram.roleTag,
+        title: `${t.components.ram.name} (${t.workshop.colLabel(selected.col + 1)})`,
+        hint: t.components.ram.roleTag,
         canMove: false,
         canRemove: true
       };
@@ -301,8 +309,8 @@ export function WorkshopScreen({
       return {
         locked: false,
         type: 'rail' as const,
-        title: `${COMPONENTS.rail.name} (${railEdgeLabel(selected.edge)})`,
-        hint: COMPONENTS.rail.roleTag,
+        title: `${t.components.rail.name} (${t.workshop.railEdges[selected.edge]})`,
+        hint: t.components.rail.roleTag,
         canMove: false,
         canRemove: true
       };
@@ -312,25 +320,27 @@ export function WorkshopScreen({
         ? workshop.getDeckItemAt(selected.col, selected.row)
         : enemyBuild.deck.find((d) => d.col === selected.col && d.row === selected.row) ?? null;
     if (!piece) return null;
-    const spec = COMPONENTS[piece.type];
+    const copy = t.components[piece.type];
     return {
       locked: selected.zone === 'enemy',
       type: piece.type,
-      title: selected.zone === 'enemy' ? `Rival ${spec.name}` : spec.name,
-      hint: spec.roleTag,
+      title: selected.zone === 'enemy' ? t.workshop.rivalPrefix(copy.name) : copy.name,
+      hint: copy.roleTag,
       canMove: selected.zone === 'player',
       canRemove: selected.zone === 'player' && piece.type !== 'cabin'
     };
-  }, [selected, workshop, revision, enemyBuild]);
+  }, [selected, workshop, revision, enemyBuild, t]);
 
   const coachText = useMemo(() => {
     if (notice) return notice;
-    if (!validation.valid && validation.errors[0]) return validation.errors[0].message;
-    if (moveMode) return 'Tap any tile on your lower wooden raft to move or swap this piece.';
-    if (inspected) return COMPONENTS[inspected.type].uiHint;
-    if (activeTool === 'erase') return 'Tap any unit, barricade, rail, or prow ram on your raft to refund it.';
-    return COMPONENTS[activeTool].uiHint;
-  }, [notice, validation, moveMode, inspected, activeTool]);
+    if (!validation.valid && validation.errors[0]) {
+      return translateValidationError(validation.errors[0], validation.spent, t);
+    }
+    if (moveMode) return t.workshop.moveHint;
+    if (inspected) return t.components[inspected.type].uiHint;
+    if (activeTool === 'erase') return t.workshop.eraseHint;
+    return t.components[activeTool].uiHint;
+  }, [notice, validation, moveMode, inspected, activeTool, t]);
 
   const handleRemoveSelected = () => {
     if (!selected) return;
@@ -342,7 +352,7 @@ export function WorkshopScreen({
       const res = workshop.removeDeckItem(selected.col, selected.row);
       if (!res.ok) {
         sfx.playError();
-        flashNotice(res.reason || 'Cannot remove.');
+        flashNotice(translateWorkshopReason(res.reason, t.workshop.cannotRemove, t));
         return;
       }
     }
@@ -356,13 +366,13 @@ export function WorkshopScreen({
   return (
     <div className="screen workshop-screen" id="screen-workshop">
       <header className="ws-topbar">
-        <button type="button" className="icon-btn" id="ws-btn-menu" aria-label="Main Menu" onClick={onBackMenu}>
+        <button type="button" className="icon-btn" id="ws-btn-menu" aria-label={t.common.mainMenu} onClick={onBackMenu}>
           <IconHome size={17} />
         </button>
 
         <button type="button" className="vs-pill" id="ws-btn-opponent" onClick={onOpenOpponents}>
-          <span className="vs-label">vs</span>
-          <strong className="vs-name">{opponent.data.name}</strong>
+          <span className="vs-label">{t.workshop.vs}</span>
+          <strong className="vs-name">{getOpponentDisplayName(opponent, t)}</strong>
         </button>
 
         <div className={`gold-pill ${validation.remaining < 0 ? 'over' : ''}`} id="ws-gold">
@@ -374,7 +384,7 @@ export function WorkshopScreen({
           type="button"
           className="icon-btn"
           id="ws-btn-mute"
-          aria-label={muted ? 'Unmute sound' : 'Mute sound'}
+          aria-label={muted ? t.common.unmuteSound : t.common.muteSound}
           onClick={onToggleMute}
         >
           <IconSound muted={muted} size={17} />
@@ -400,7 +410,7 @@ export function WorkshopScreen({
             </div>
             <div className="ws-inspector-actions">
               {inspected.locked ? (
-                <span className="locked-chip">Rival Locked</span>
+                <span className="locked-chip">{t.workshop.rivalLocked}</span>
               ) : (
                 <>
                   {inspected.canMove && (
@@ -413,7 +423,7 @@ export function WorkshopScreen({
                         setMoveMode((m) => !m);
                       }}
                     >
-                      {moveMode ? 'Tap Tile' : 'Move'}
+                      {moveMode ? t.workshop.tapTile : t.workshop.move}
                     </button>
                   )}
                   {inspected.canRemove && (
@@ -423,7 +433,7 @@ export function WorkshopScreen({
                       id="ws-btn-remove-sel"
                       onClick={handleRemoveSelected}
                     >
-                      Remove
+                      {t.workshop.remove}
                     </button>
                   )}
                 </>
@@ -440,6 +450,7 @@ export function WorkshopScreen({
         <div className="ws-dock" id="ws-dock">
           {WORKSHOP_TOOLS.map((tool) => {
             const spec = COMPONENTS[tool];
+            const copy = t.components[tool];
             const active = activeTool === tool;
             return (
               <button
@@ -455,8 +466,8 @@ export function WorkshopScreen({
                 }}
               >
                 <MascotIcon type={tool} size={26} team={0} />
-                <span className="dock-label">{spec.uiLabel}</span>
-                <span className="dock-cost">{spec.cost === 0 ? 'FREE' : `${spec.cost}g`}</span>
+                <span className="dock-label">{copy.uiLabel}</span>
+                <span className="dock-cost">{spec.cost === 0 ? t.common.free : `${spec.cost}g`}</span>
               </button>
             );
           })}
@@ -474,8 +485,8 @@ export function WorkshopScreen({
             <span className="erase-icon-wrap">
               <IconEraser size={19} />
             </span>
-            <span className="dock-label">Erase</span>
-            <span className="dock-cost">Refund</span>
+            <span className="dock-label">{t.workshop.erase}</span>
+            <span className="dock-cost">{t.workshop.refund}</span>
           </button>
         </div>
 
@@ -485,7 +496,7 @@ export function WorkshopScreen({
               type="button"
               className="icon-btn sm"
               id="ws-btn-undo"
-              aria-label="Undo"
+              aria-label={t.workshop.undo}
               disabled={!workshop.canUndo}
               onClick={() => {
                 if (workshop.undo()) {
@@ -502,7 +513,7 @@ export function WorkshopScreen({
               type="button"
               className="icon-btn sm"
               id="ws-btn-redo"
-              aria-label="Redo"
+              aria-label={t.workshop.redo}
               disabled={!workshop.canRedo}
               onClick={() => {
                 if (workshop.redo()) {
@@ -519,7 +530,7 @@ export function WorkshopScreen({
               type="button"
               className="icon-btn sm"
               id="ws-btn-mirror"
-              aria-label="Mirror Raft"
+              aria-label={t.workshop.mirrorRaft}
               onClick={() => {
                 workshop.mirrorHorizontal();
                 sfx.playUiClick();
@@ -533,7 +544,7 @@ export function WorkshopScreen({
               type="button"
               className="icon-btn sm"
               id="ws-btn-dock"
-              aria-label="My Rafts"
+              aria-label={t.workshop.myRafts}
               onClick={onOpenDock}
             >
               <IconDock size={15} />
@@ -542,7 +553,7 @@ export function WorkshopScreen({
               type="button"
               className="icon-btn sm"
               id="ws-btn-share"
-              aria-label="Share Raft"
+              aria-label={t.workshop.shareRaft}
               onClick={onOpenShare}
             >
               <IconShare size={15} />
@@ -556,7 +567,7 @@ export function WorkshopScreen({
             disabled={!validation.valid}
             onClick={onStartBattle}
           >
-            SAIL &amp; FIGHT!
+            {t.workshop.sailAndFight}
           </button>
         </div>
       </div>
