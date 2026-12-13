@@ -11,13 +11,13 @@
     "myRaft": "マイいかだ",
     "friendRaft": "フレンドのいかだ",
     "raftNumber": "いかだ #{{n}}",
-    "cabinOnly": "船長室のみ"
+    "cabinOnly": "船長室だけ！"
   },
   "menu": {
-    "rivalsCleared": "{{beaten}}/{{total}} ライバル撃破",
-    "kicker": "物理いかだオートバトラー",
+    "rivalsCleared": "ライバル {{beaten}}/{{total}} 撃破",
+    "kicker": "組んで · ぶつけて · ドボン！",
     "title": "タイニーいかだバトル",
-    "subtitle": "木製いかだを組んで柵で反動を支え、ライバル船に体当たりして海へ吹き飛ばせ！",
+    "subtitle": "ちっちゃないかだを組んでフチを守り、ライバルに体当たりして海へドボンさせよう！",
     "playRivals": "ライバルに挑戦",
     "raftWorkshop": "いかだ工房",
     "myRafts": "マイいかだ ({{count}})",
@@ -25,22 +25,22 @@
   },
   "opponents": {
     "title": "ライバルいかだ",
-    "subtitle": "敵の編成を見て対策いかだを組み、いざ出航！",
+    "subtitle": "相手をのぞいて対策いかだを組み、いざ出航！",
     "cleared": "撃破済",
     "ramTag": "衝角",
     "railsTag": "柵 {{count}}",
     "starsAria": "星 {{stars}}",
-    "friendTitle": "フレンドのいかだに挑戦",
-    "friendTagline": "TR1- コードや共有リンクを貼り付けて、誰のいかだとも対戦しよう！"
+    "friendTitle": "フレンドのいかだと対戦",
+    "friendTagline": "フレンドのいかだコードや対戦リンクを貼って、すぐ勝負しよう！"
   },
   "workshop": {
     "vs": "vs",
-    "collisionChannel": "▲ 衝突海峡 ▼",
+    "collisionChannel": "▲ ぶつかりゾーン ▼",
     "rivalLocked": "敵編成ロック中",
     "rivalPrefix": "敵の{{name}}",
-    "colLabel": "{{col}}列目",
+    "colLabel": "{{col}}レーン",
     "move": "移動",
-    "tapTile": "マスをタップ",
+    "tapTile": "マスを選ぶ",
     "remove": "撤去",
     "erase": "消す",
     "refund": "返金",
@@ -50,46 +50,46 @@
     "myRafts": "マイいかだ",
     "shareRaft": "共有",
     "sailAndFight": "出航＆バトル！",
-    "moveHint": "下の自分いかだのマスをタップして移動・入れ替えできます。",
-    "eraseHint": "いかだ上の兵士・バリケード・柵・衝角をタップして撤去・返金します。",
-    "railEdgeHint": "光っている左・右・船尾のフチをタップして柵を設置しよう！",
-    "cannotMove": "そこには移動できません。",
-    "cannotMountRam": "衝角を取り付けられません。",
-    "cannotPlaceRail": "柵を設置できません。",
-    "cannotRemove": "撤去できません。",
-    "cannotPlace": "配置できません。",
+    "moveHint": "自分のいかだのマスをタップして、移動や入れ替えができます。",
+    "eraseHint": "いかだ上のクルー・壁・柵・衝角をタップすると外して全額返金されます。",
+    "railEdgeHint": "光っている左右や後ろのフチをタップして、柵をカチッと付けよう！",
+    "cannotMove": "そこには動かせないよ！",
+    "cannotMountRam": "そこには衝角を付けられないよ！",
+    "cannotPlaceRail": "そこには柵を置けないよ！",
+    "cannotRemove": "それは外せないよ！",
+    "cannotPlace": "そこには置けないよ！",
     "railEdges": {
-      "left": "左舷",
-      "right": "右舷",
-      "rear": "船尾"
+      "left": "左のフチ",
+      "right": "右のフチ",
+      "rear": "後ろのフチ"
     },
     "errors": {
-      "outsideDeck": "デッキの外です。",
-      "moveCabinFirst": "先に船長室を移動してください（上書き不可）。",
-      "notEnoughGold": "ゴールド不足（{{cost}}g 必要）。",
-      "nothingToMove": "移動できるものがありません。",
-      "tileEmpty": "そのマスはすでに空です。",
-      "cabinMandatory": "船長室は必須です。「移動」で場所を変えてください！",
-      "invalidRailSlot": "無効な柵スロットです。",
-      "notEnoughGoldRail": "ゴールド不足（柵は {{cost}}g）。",
-      "noRailOnEdge": "そのフチに柵はありません。",
-      "invalidProwCol": "無効な船首列です。",
-      "notEnoughGoldRam": "ゴールド不足（衝角は {{cost}}g）。",
-      "noRamMounted": "衝角は付いていません。"
+      "outsideDeck": "いかだからはみ出してるよ！",
+      "moveCabinFirst": "先に船長室を動かしてね（上書きはできません）。",
+      "notEnoughGold": "ゴールドが足りないよ！（{{cost}}g 必要）",
+      "nothingToMove": "動かせるものがないよ。",
+      "tileEmpty": "そのマスはもう空っぽだよ！",
+      "cabinMandatory": "船長室は必須だよ！「移動」で場所を変えてね。",
+      "invalidRailSlot": "柵は左右か後ろのフチにしか付けられないよ。",
+      "notEnoughGoldRail": "柵を買うゴールドが足りないよ（{{cost}}g）。",
+      "noRailOnEdge": "そのフチには柵がないよ。",
+      "invalidProwCol": "衝角は前のフチのレーンに付けてね。",
+      "notEnoughGoldRam": "衝角を買うゴールドが足りないよ（{{cost}}g）。",
+      "noRamMounted": "外せる衝角が付いてないよ。"
     }
   },
   "validation": {
-    "noCabin": "船長室を必ず 1 つ配置してください。",
-    "multiCabin": "船長室は 1 隻につき 1 つまでです。",
-    "noBoardingRoute": "乗り込み用に最前列を最低 1 マス空けてください（壁・船長室なし）！",
-    "overBudget": "コストが {{spent}}g で、予算 {{budget}}g を超えています。",
-    "invalidUnit": "不明なデッキパーツまたは座標です。",
-    "outOfBounds": "デッキ外にパーツがあります。",
-    "overlap": "同じマスにパーツが重なっています。",
-    "invalidRail": "柵は左右と船尾のフチにのみ設置できます。",
-    "railOutOfBounds": "範囲外に柵が置かれています。",
-    "railOverlap": "同じフチに柵が重複しています。",
-    "invalidRam": "衝角は有効な船首列に設置してください。"
+    "noCabin": "いかだには船長室が 1 つ必要だよ！",
+    "multiCabin": "船長室は 1 隻に 1 つだけ！船長はひとりで十分！",
+    "noBoardingRoute": "乗り込めるように、最前列を 1 マス以上空けてね（壁・船長室なし）！",
+    "overBudget": "予算オーバー！{{budget}}g のところ {{spent}}g 使ってるよ。",
+    "invalidUnit": "ん？知らないパーツが混ざってるみたい。",
+    "outOfBounds": "いかだの外にパーツが浮いてるよ！",
+    "overlap": "同じマスにパーツが 2 つ重なってるよ！",
+    "invalidRail": "柵は左右と後ろのフチだけに置けるよ。",
+    "railOutOfBounds": "柵がフチからはみ出してるよ！",
+    "railOverlap": "その場所にはもう柵があるよ！",
+    "invalidRam": "衝角は前のフチのレーンに付けてね。"
   },
   "battle": {
     "phases": {
@@ -98,21 +98,21 @@
       "retreat": "離脱"
     },
     "splash": "ドボン！",
-    "outcomeKicker": "衝突 {{collisions}}回 · 落水 {{splashes}}回",
+    "outcomeKicker": "衝突 {{collisions}}回 · ドボン {{splashes}}回",
     "victory": "勝利！",
     "defeat": "敗北！",
     "draw": "引き分け！",
     "reasons": {
-      "bothCollapsed": "両方の船長室が同時に崩壊！",
-      "enemyDestroyed": "敵の船長室を撃破した！",
-      "yourDestroyed": "自分の船長室が破壊された！",
-      "timeUpYou": "タイムアップ！こちらの船長室が優勢（{{hp0}} vs {{hp1}} HP）！",
-      "timeUpRival": "タイムアップ！相手の船長室が優勢（{{hp1}} vs {{hp0}} HP）！",
-      "timeUpTie": "タイムアップ！船長室 HP {{hp}} で完全同点！",
-      "completed": "バトル終了"
+      "bothCollapsed": "ドカン！両方の船長室が同時に崩れた！",
+      "enemyDestroyed": "やったね！ライバルの船長室をぶち壊した！",
+      "yourDestroyed": "あちゃー、自分の船長室がやられた！",
+      "timeUpYou": "タイムアップ！こちらの船長室が粘り勝ち（{{hp0}} vs {{hp1}} HP）！",
+      "timeUpRival": "タイムアップ！相手の船長室が粘り勝ち（{{hp1}} vs {{hp0}} HP）！",
+      "timeUpTie": "タイムアップ！船長室 HP {{hp}} でぴったり同点！",
+      "completed": "バトル終了！"
     },
     "nextRival": "次のライバル →",
-    "modifyRaft": "いかだを改造",
+    "modifyRaft": "いかだを調整",
     "replay": "リプレイ",
     "share": "共有",
     "rivals": "ライバル",
@@ -134,37 +134,37 @@
   "share": {
     "titles": {
       "share": "いかだを共有",
-      "paste": "フレンドコード入力",
-      "challenger": "挑戦者が現れた！",
-      "pick": "出撃いかだを選択"
+      "paste": "フレンドのいかだを貼る",
+      "challenger": "挑戦者がやってきた！",
+      "pick": "出撃いかだを選ぶ"
     },
     "fleetCost": "{{spent}}g 編成",
     "challengeCardLabel": "挑戦メッセージ",
     "duelLinkLabel": "対戦リンク",
-    "copied": "{{label}}をコピーしました！",
-    "ready": "{{label}}の準備ができました！",
+    "copied": "{{label}}をコピーしたよ！",
+    "ready": "{{label}}の準備OK！",
     "copyChallenge": "挑戦メッセージをコピー",
     "copyLink": "直接対戦リンクをコピー",
-    "haveFriendCode": "フレンドのコードを入力 →",
-    "pasteHint": "フレンドの TR1- コードまたは挑戦リンクを貼り付けてください：",
-    "pastePlaceholder": "TR1-... コードかリンクを貼り付け",
-    "inspectChallenger": "挑戦者をチェック",
+    "haveFriendCode": "フレンドのコードを持ってる？貼り付け →",
+    "pasteHint": "フレンドのいかだコード（TR1-...）か対戦リンクを貼ってね：",
+    "pastePlaceholder": "TR1-... コードか対戦リンクを貼り付け",
+    "inspectChallenger": "いかだをチェック",
     "backToMyRaft": "← マイいかだに戻る",
     "incomingRival": "挑戦者",
     "chooseRaftBattle": "いかだを選んでバトル！",
     "saveCopy": "マイいかだにコピー保存",
-    "pickHint": "{{name}} と戦ういかだを選んでください：",
-    "challengeMessage": "タイニーいかだバトルで私の「{{name}}」を沈められる？\nフレンド対戦にこのコードを貼り付けてね：{{code}}",
+    "pickHint": "{{name}} に挑むいかだを選んでね：",
+    "challengeMessage": "タイニーいかだバトルで私の「{{name}}」を沈められるかな？\nフレンド対戦にこのコードを貼ってみて：{{code}}",
     "errors": {
-      "empty": "コード、招待文、またはリンクを貼り付けてください。",
-      "noCode": "メッセージ内にコード（TR1-...）が見つかりません。",
-      "badPrefix": "コードは \"TR1-\" で始まる必要があります。",
-      "corrupted": "無効または破損したコードです。",
-      "unsupportedVersion": "非対応のバージョンです。",
-      "lengthMismatch": "コードの長さが一致しません。",
-      "checksumMismatch": "チェックサム不一致：コードが改変されています。",
-      "unknownUnit": "コードに不明なユニットが含まれています。",
-      "unknownRail": "コードに不明な柵の位置が含まれています。"
+      "empty": "先にいかだコード、招待文、またはリンクを貼ってね！",
+      "noCode": "その文章の中にコード（TR1-...）が見つからないよ。",
+      "badPrefix": "いかだコードは \"TR1-\" で始まる必要があるよ。",
+      "corrupted": "コードが途中で切れているか、壊れているみたい。",
+      "unsupportedVersion": "別のバージョンのいかだコードみたい。",
+      "lengthMismatch": "コードが短すぎるか、長すぎるみたい。",
+      "checksumMismatch": "タイプミスかも？コードの一部が変わってるよ。",
+      "unknownUnit": "知らないクルーがコードに入ってるよ。",
+      "unknownRail": "おかしな場所の柵がコードに入ってるよ。"
     }
   },
   "components": {
@@ -172,113 +172,113 @@
       "name": "船長室",
       "shortName": "船長室",
       "uiLabel": "船長室",
-      "roleTag": "重要目標",
-      "uiHint": "いかだの心臓部。しっかり守りつつ、敵の船長室を壊せば勝利！"
+      "roleTag": "守って！",
+      "uiHint": "いかだの心臓部！しっかり守りつつ、相手の船長室を壊せば勝ち！"
     },
     "barricade": {
-      "name": "木製バリケード",
+      "name": "木の壁",
       "shortName": "壁",
       "uiLabel": "壁",
-      "roleTag": "甲板の壁",
-      "uiHint": "矢や砲弾を止め、乗り込みを足止めし、衝角の衝撃も和らげる頼れる壁。"
+      "roleTag": "ガッチリ壁",
+      "uiHint": "頼れる木の壁。矢や砲弾を止め、乗り込みを遅らせ、衝角の衝撃も和らげる！"
     },
     "rail": {
-      "name": "サイド／船尾の柵",
+      "name": "デッキの柵",
       "shortName": "柵",
       "uiLabel": "柵",
-      "roleTag": "転落ガード",
-      "uiHint": "左右や後ろのフチに付ける柵。吹き飛んだ味方や大砲の反動を海の手前で受け止める！"
+      "roleTag": "ドボン防止",
+      "uiHint": "左右や後ろのフチの柵。すべる味方や反動の大砲を、海の手前でキャッチ！"
     },
     "ram": {
       "name": "船首の衝角",
       "shortName": "衝角",
       "uiLabel": "衝角",
-      "roleTag": "体当たり強化",
-      "uiHint": "船首に付けるぶつかり兵器。衝突時に敵船長室へ衝撃を与え、敵の前衛を弾き飛ばす！"
+      "roleTag": "正面クラッシュ",
+      "uiHint": "前のフチに装着！ぶつかった瞬間に敵の船長室を揺らし、前衛を弾き飛ばす！"
     },
     "swordsman": {
       "name": "もち剣士",
       "shortName": "剣士",
       "uiLabel": "剣士",
-      "roleTag": "万能アタッカー",
-      "uiHint": "扱いやすい近接ファイター。接舷と同時に敵船へ飛び移り、離れても居座って暴れる！"
+      "roleTag": "元気な斬り込み",
+      "uiHint": "やる気満々の万能ファイター！ぶつかると敵いかだへ飛び乗って暴れまくる。"
     },
     "shield": {
       "name": "プリン盾兵",
       "shortName": "盾兵",
       "uiLabel": "盾兵",
-      "roleTag": "重装タンク",
-      "uiHint": "どっしり動かない前衛の要。矢に強く吹き飛びにくいので、敵の乗り込み口を塞ぐのに最適。"
+      "roleTag": "どっしりタンク",
+      "uiHint": "ぷるぷるだけど動じない！矢に強く吹き飛びにくいので、乗り込み口を塞ぐのに最適。"
     },
     "archer": {
       "name": "どんぐり弓兵",
       "shortName": "弓兵",
       "uiLabel": "弓兵",
-      "roleTag": "後衛シューター",
-      "uiHint": "海越しにコツコツ撃ち続ける遠距離役。軽くて落ちやすいので柵や盾で守ろう。"
+      "roleTag": "海越しスナイパー",
+      "uiHint": "海越しにどんぐりを連射！羽のように軽いので、柵や盾で守ってあげよう。"
     },
     "knight": {
       "name": "ポニー騎士",
       "shortName": "騎士",
       "uiLabel": "騎士",
-      "roleTag": "突撃チャージャー",
-      "uiHint": "勢い満点の突撃隊長。接舷の瞬間にぶち抜いて、敵クルーを海へボウルのように弾き出す！"
+      "roleTag": "爆速チャージャー",
+      "uiHint": "接舷と同時に猛ダッシュ！敵クルーをボウリングみたいに海へ弾き飛ばす！"
     },
     "bomber": {
       "name": "ポップコーン爆弾兵",
       "shortName": "爆弾兵",
       "uiLabel": "爆弾兵",
       "roleTag": "壁越えボマー",
-      "uiHint": "壁の上から爆弾をポイッ！固まった敵をまとめて海の方へ吹き飛ばす。"
+      "uiHint": "爆発おやつを壁の上からポイッ！固まった敵をまとめて空へ吹き飛ばす！"
     },
     "cannon": {
       "name": "だんご大砲",
       "shortName": "大砲",
       "uiLabel": "大砲",
-      "roleTag": "高反動キャノン",
-      "uiHint": "一撃も吹き飛ばしも特大だが反動も強烈。後ろに柵がないと自分で海へ飛び込んでしまう！"
+      "roleTag": "反動バツグン",
+      "uiHint": "一撃も反動も特大！後ろに柵を置かないと、自分で海へ飛び込んでしまうよ。"
     }
   },
   "presets": {
     "boarding-rush": {
       "name": "乗り込みラッシュ",
       "difficulty": "速攻",
-      "tagline": "衝角と前衛の剣士＆騎士が、接舷と同時に一気に押し寄せる！"
+      "tagline": "前の衝角と元気な剣士＆騎士が、接舷と同時にデッキへ飛び込んでくる！"
     },
     "battering-ram": {
       "name": "体当たりラム号",
-      "difficulty": "衝撃",
-      "tagline": "双盾と突撃騎士に爆弾兵を添えた、強烈な衝突パワー編成！"
+      "difficulty": "ドカン",
+      "tagline": "豪快な衝突！双盾と突撃騎士に、ちゃっかり爆弾兵まで控えてる！"
     },
     "artillery-fortress": {
       "name": "砲撃フォートレス",
       "difficulty": "火力",
-      "tagline": "柵で固めた双砲と弓兵が、海越しにデッキを徹底砲撃！"
+      "tagline": "柵で支えた双大砲と弓兵が、海越しに弾の雨を降らせてくる！"
     },
     "blast-trap": {
       "name": "爆風トラップ",
       "difficulty": "吹き飛ばし",
-      "tagline": "壁で誘導し、ダブル爆弾兵で侵入者をそのまま海へ吹き飛ばす！"
+      "tagline": "ずる賢い壁トラップと双ポップコーン爆弾兵で、侵入者を海へ発射！"
     },
     "heavy-phalanx": {
       "name": "重盾ファランクス",
       "difficulty": "鉄壁",
-      "tagline": "不動のトリプル盾兵が、両翼の弓兵と中央の大砲をがっちりガード。"
+      "tagline": "むっちりプリン盾兵トリオが、両翼の弓兵と中央の大砲をがっちりガード。"
     },
     "corner-citadel": {
       "name": "コーナー要塞",
       "difficulty": "トリッキー",
-      "tagline": "右奥に隠した船長室を、バリケードと爆弾防衛網で徹底ガード！"
+      "tagline": "右後ろに隠した船長室を、頑丈な壁と双爆弾兵で徹底ガード！"
     },
     "storm-raiders": {
       "name": "ストームレイダーズ",
       "difficulty": "バランス",
-      "tagline": "衝角・双盾・双騎士・剣士・爆弾兵が揃う隙のない精鋭いかだ！"
+      "tagline": "衝角・双盾・双騎士・剣士・爆弾兵が揃う、何でもこなす精鋭チーム！"
     },
     "admirals-flagship": {
       "name": "提督の旗艦",
       "difficulty": "ボス",
-      "tagline": "衝角・盾・騎士・爆弾兵・柵付き大砲まで全戦術を詰め込んだ最強艦！"
+      "tagline": "全部乗せの最強艦！衝角・盾・騎士・爆弾兵、さらに柵付き大砲まで！"
     }
   }
 }

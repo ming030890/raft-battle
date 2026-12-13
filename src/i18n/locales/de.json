@@ -1,5 +1,5 @@
 {
-  "appTitle": "Tiny Raft Battle — Kawaii-Physik-Floßduell",
+  "appTitle": "Tiny Raft Battle — Süßes Physik-Floßduell",
   "languageLabel": "Sprache",
   "common": {
     "muteSound": "Stummschalten",
@@ -11,36 +11,36 @@
     "myRaft": "Mein Floß",
     "friendRaft": "Freundes-Floß",
     "raftNumber": "Floß #{{n}}",
-    "cabinOnly": "Nur Kajüte"
+    "cabinOnly": "Nur eine Kajüte!"
   },
   "menu": {
     "rivalsCleared": "{{beaten}}/{{total}} Rivalen besiegt",
-    "kicker": "PHYSIK-FLOSS-AUTOBATTLER",
+    "kicker": "BAUEN · RAMMEN · PLATSCH!",
     "title": "TINY RAFT BATTLE",
-    "subtitle": "Baue Holzflöße, stütze Kanonen mit Relings ab, ramme Rivalen und fege sie über Bord!",
-    "playRivals": "Rivalen spielen",
+    "subtitle": "Bau dein Mini-Floß, sichere die Ränder, krache in Rivalen und schick ihre Crew baden!",
+    "playRivals": "Rivalen fordern",
     "raftWorkshop": "Floß-Werkstatt",
     "myRafts": "Meine Flöße ({{count}})",
     "friendDuel": "Freundesduell"
   },
   "opponents": {
     "title": "Rivalen-Flöße",
-    "subtitle": "Prüfe den Gegner, baue dein Konter-Floß & leg ab!",
+    "subtitle": "Spick beim Gegner, bau dein Konter-Floß und leg ab!",
     "cleared": "BESIEGT",
     "ramTag": "RAMME",
     "railsTag": "{{count}} RELING",
     "starsAria": "{{stars}} Sterne",
     "friendTitle": "Freundes-Floß fordern",
-    "friendTagline": "Füge einen TR1- Code oder Link ein, um gegen beliebige Flöße zu kämpfen!"
+    "friendTagline": "Füge den Floß-Code oder Duell-Link eines Freundes ein und kämpfe!"
   },
   "workshop": {
     "vs": "vs",
-    "collisionChannel": "▲ KOLLISIONSKANAL ▼",
+    "collisionChannel": "▲ CRASH-ZONE ▼",
     "rivalLocked": "Gegner gesperrt",
     "rivalPrefix": "Rivalen-{{name}}",
-    "colLabel": "Spalte {{col}}",
+    "colLabel": "Bahn {{col}}",
     "move": "Bewegen",
-    "tapTile": "Feld tippen",
+    "tapTile": "Feld wählen",
     "remove": "Entfernen",
     "erase": "Löschen",
     "refund": "Erstattung",
@@ -50,46 +50,46 @@
     "myRafts": "Meine Flöße",
     "shareRaft": "Teilen",
     "sailAndFight": "AB & KÄMPFEN!",
-    "moveHint": "Tippe auf ein Feld deines unteren Floßes zum Verschieben oder Tauschen.",
-    "eraseHint": "Tippe auf Einheiten, Wände, Relings oder Ramme, um sie zu erstatten.",
-    "railEdgeHint": "Tippe auf den leuchtenden linken, rechten oder hinteren Rand für Relings!",
-    "cannotMove": "Dorthin nicht bewegbar.",
-    "cannotMountRam": "Ramme hier nicht möglich.",
-    "cannotPlaceRail": "Reling hier nicht möglich.",
-    "cannotRemove": "Nicht entfernbar.",
-    "cannotPlace": "Hier nicht platzierbar.",
+    "moveHint": "Tippe auf ein Feld deines Floßes, um das Teil zu verschieben oder zu tauschen.",
+    "eraseHint": "Tippe auf Crew, Wand, Reling oder Ramme für volle Rückerstattung.",
+    "railEdgeHint": "Tippe auf eine leuchtende Seiten- oder Hinterkante, um eine Reling anzubringen!",
+    "cannotMove": "Da geht's nicht hin!",
+    "cannotMountRam": "Hier passt keine Ramme hin!",
+    "cannotPlaceRail": "Hier passt keine Reling hin!",
+    "cannotRemove": "Das lässt sich nicht entfernen!",
+    "cannotPlace": "Das passt hier nicht hin!",
     "railEdges": {
       "left": "Linke Kante",
       "right": "Rechte Kante",
-      "rear": "Heck"
+      "rear": "Hinterkante"
     },
     "errors": {
-      "outsideDeck": "Außerhalb des Decks.",
-      "moveCabinFirst": "Verschiebe zuerst die Kajüte — nicht überschreibbar.",
-      "notEnoughGold": "Nicht genug Gold ({{cost}}g nötig).",
-      "nothingToMove": "Nichts zum Bewegen.",
-      "tileEmpty": "Feld ist bereits leer.",
-      "cabinMandatory": "Die Kajüte ist Pflicht — nutze „Bewegen“ zum Umsetzen!",
-      "invalidRailSlot": "Ungültiger Reling-Platz.",
-      "notEnoughGoldRail": "Nicht genug Gold (Reling: {{cost}}g).",
-      "noRailOnEdge": "Keine Reling an dieser Kante.",
-      "invalidProwCol": "Ungültige Bug-Spalte.",
-      "notEnoughGoldRam": "Nicht genug Gold (Ramme: {{cost}}g).",
-      "noRamMounted": "Keine Ramme montiert."
+      "outsideDeck": "Das ist neben dem Floß!",
+      "moveCabinFirst": "Verschiebe zuerst die Kajüte — darauf kannst du nicht bauen!",
+      "notEnoughGold": "Nicht genug Gold! Du brauchst {{cost}}g.",
+      "nothingToMove": "Hier gibt's nichts zu verschieben.",
+      "tileEmpty": "Das Feld ist schon leer!",
+      "cabinMandatory": "Jedes Floß braucht eine Kajüte — tippe auf „Bewegen“ zum Umsetzen!",
+      "invalidRailSlot": "Relings passen nur an die Seiten- oder Hinterkante.",
+      "notEnoughGoldRail": "Nicht genug Gold für eine Reling ({{cost}}g).",
+      "noRailOnEdge": "An dieser Kante ist keine Reling.",
+      "invalidProwCol": "Wähle eine Bahn an der Vorderkante für die Ramme.",
+      "notEnoughGoldRam": "Nicht genug Gold für eine Ramme ({{cost}}g).",
+      "noRamMounted": "Keine Ramme zum Entfernen da."
     }
   },
   "validation": {
-    "noCabin": "Jedes Floß braucht genau 1 Kapitänskajüte.",
-    "multiCabin": "Nur 1 Kapitänskajüte pro Floß erlaubt.",
-    "noBoardingRoute": "Lass mindestens 1 Frontfeld frei (ohne Wand/Kajüte) zum Entern!",
-    "overBudget": "Floß kostet {{spent}}g (Budget: {{budget}}g).",
-    "invalidUnit": "Unbekanntes Bauteil oder ungültige Position.",
-    "outOfBounds": "Ein Bauteil liegt außerhalb des Decks.",
-    "overlap": "Zwei Bauteile überlappen auf demselben Feld.",
-    "invalidRail": "Relings gehören nur an Seiten und Heck.",
-    "railOutOfBounds": "Eine Reling liegt außerhalb des Rands.",
-    "railOverlap": "Doppelte Reling an derselben Stelle.",
-    "invalidRam": "Die Ramme gehört an eine gültige Bug-Spalte."
+    "noCabin": "Dein Floß braucht eine Kapitänskajüte!",
+    "multiCabin": "Nur eine Kajüte pro Floß — keine Doppel-Kapitäne!",
+    "noBoardingRoute": "Lass vorn mindestens 1 Feld frei (ohne Wand/Kajüte), damit die Crew rüberspringen kann!",
+    "overBudget": "Überm Budget! Das sind {{spent}}g von {{budget}}g.",
+    "invalidUnit": "Hmm, dieses Floß-Teil sieht komisch aus.",
+    "outOfBounds": "Ein Teil schwebt neben dem Floß!",
+    "overlap": "Zwei Teile wollen sich dasselbe Feld teilen!",
+    "invalidRail": "Relings gehören nur an die Seiten und nach hinten.",
+    "railOutOfBounds": "Eine Reling hängt über den Rand!",
+    "railOverlap": "Da ist schon eine Reling!",
+    "invalidRam": "Setze die Ramme an eine vordere Bahn."
   },
   "battle": {
     "phases": {
@@ -98,21 +98,21 @@
       "retreat": "Rückzug"
     },
     "splash": "PLATSCH!",
-    "outcomeKicker": "{{collisions}} Kollisionen · {{splashes}} Über Bord",
+    "outcomeKicker": "{{collisions}} Crashs · {{splashes}} Platscher",
     "victory": "SIEG!",
     "defeat": "NIEDERLAGE!",
     "draw": "UNENTSCHIEDEN!",
     "reasons": {
-      "bothCollapsed": "Beide Kajüten stürzten gleichzeitig ein!",
-      "enemyDestroyed": "Gegnerische Kapitänskajüte zerstört!",
-      "yourDestroyed": "Deine Kapitänskajüte wurde zerstört!",
-      "timeUpYou": "Zeit um! Deine Kajüte hielt besser stand ({{hp0}} vs {{hp1}} LP)!",
-      "timeUpRival": "Zeit um! Rivalen-Kajüte hielt besser stand ({{hp1}} vs {{hp0}} LP)!",
-      "timeUpTie": "Zeit um! Gleichstand bei {{hp}} Kajüten-LP!",
-      "completed": "Kampf beendet"
+      "bothCollapsed": "Bumm! Beide Kajüten sind gleichzeitig eingestürzt!",
+      "enemyDestroyed": "Volltreffer! Du hast die Rivalen-Kajüte zerlegt!",
+      "yourDestroyed": "Autsch — deine Kajüte ist untergegangen!",
+      "timeUpYou": "Zeit um! Deine Kajüte hat besser durchgehalten ({{hp0}} vs {{hp1}} LP)!",
+      "timeUpRival": "Zeit um! Die Rivalen-Kajüte hat besser durchgehalten ({{hp1}} vs {{hp0}} LP)!",
+      "timeUpTie": "Zeit um! Kopf-an-Kopf bei {{hp}} Kajüten-LP!",
+      "completed": "Kampf vorbei!"
     },
     "nextRival": "Nächster Rivale →",
-    "modifyRaft": "Floß anpassen",
+    "modifyRaft": "Floß feilen",
     "replay": "Nochmal",
     "share": "Teilen",
     "rivals": "Rivalen",
@@ -134,37 +134,37 @@
   "share": {
     "titles": {
       "share": "Floß teilen",
-      "paste": "Freundescode eingeben",
-      "challenger": "Herausforderer da!",
+      "paste": "Freundes-Floß einfügen",
+      "challenger": "Ein Herausforderer!",
       "pick": "Wähle dein Floß"
     },
-    "fleetCost": "{{spent}}g Flotte",
+    "fleetCost": "{{spent}}g Floß",
     "challengeCardLabel": "Kampfruf",
     "duelLinkLabel": "Duell-Link",
     "copied": "{{label}} kopiert!",
     "ready": "{{label}} bereit!",
     "copyChallenge": "Herausforderung kopieren",
     "copyLink": "Direkten Duell-Link kopieren",
-    "haveFriendCode": "Freundescode vorhanden? Einfügen →",
-    "pasteHint": "Füge unten den TR1- Code oder Duell-Link eines Freundes ein:",
+    "haveFriendCode": "Freundescode da? Hier einfügen →",
+    "pasteHint": "Füge unten den Floß-Code (TR1-...) oder Duell-Link eines Freundes ein:",
     "pastePlaceholder": "TR1-... Code oder Duell-Link einfügen",
-    "inspectChallenger": "Herausforderer prüfen",
+    "inspectChallenger": "Floß ansehen",
     "backToMyRaft": "← Zurück zu meinem Floß",
     "incomingRival": "HERAUSFORDERER",
     "chooseRaftBattle": "Floß wählen & kämpfen!",
     "saveCopy": "Kopie in Meine Flöße speichern",
-    "pickHint": "Wähle ein gespeichertes Floß gegen {{name}}:",
-    "challengeMessage": "Kann deine Crew mein „{{name}}“ in Tiny Raft Battle versenken?\nFüge diesen Code bei Freundesduell ein: {{code}}",
+    "pickHint": "Wähle eins deiner Flöße gegen {{name}}:",
+    "challengeMessage": "Schafft es deine Mini-Crew, mein „{{name}}“ in Tiny Raft Battle zu versenken?\nFüge diesen Code bei Freundesduell ein: {{code}}",
     "errors": {
-      "empty": "Füge zuerst einen Floß-Code, Einladungstext oder Link ein.",
-      "noCode": "Kein Tiny-Raft-Battle-Code (TR1-...) gefunden.",
-      "badPrefix": "Floß-Code muss mit „TR1-“ beginnen.",
-      "corrupted": "Ungültiger oder beschädigter Floß-Code.",
-      "unsupportedVersion": "Nicht unterstützte Simulationsversion.",
-      "lengthMismatch": "Ungültige Code-Länge.",
-      "checksumMismatch": "Prüfsumme falsch: Code wurde verändert.",
-      "unknownUnit": "Unbekannte Einheit im Floß-Code.",
-      "unknownRail": "Unbekannte Reling im Floß-Code."
+      "empty": "Füge zuerst einen Floß-Code, Einladungstext oder Link ein!",
+      "noCode": "In diesem Text steckt kein Floß-Code (TR1-...).",
+      "badPrefix": "Floß-Codes müssen mit „TR1-“ anfangen.",
+      "corrupted": "Der Floß-Code wirkt abgeschnitten oder durcheinander.",
+      "unsupportedVersion": "Dieser Code stammt aus einer anderen Spielversion.",
+      "lengthMismatch": "Der Code ist zu kurz oder zu lang.",
+      "checksumMismatch": "Sieht nach einem Tippfehler aus — ein Teil des Codes wurde geändert.",
+      "unknownUnit": "In diesem Code steckt ein unbekanntes Crew-Teil.",
+      "unknownRail": "In diesem Code sitzt eine Reling an einer komischen Stelle."
     }
   },
   "components": {
@@ -172,113 +172,113 @@
       "name": "Kapitänskajüte",
       "shortName": "Kajüte",
       "uiLabel": "Kajüte",
-      "roleTag": "Hauptziel",
-      "uiHint": "Das Herz deines Floßes. Beschütze sie — versenke die Rivalen-Kajüte zum Sieg!"
+      "roleTag": "Beschütz mich!",
+      "uiHint": "Das Herz deines Floßes. Halte sie ganz — zerlege die Rivalen-Kajüte zum Sieg!"
     },
     "barricade": {
-      "name": "Holzbarrikade",
+      "name": "Holzwand",
       "shortName": "Wand",
       "uiLabel": "Wand",
-      "roleTag": "Deck-Wand",
-      "uiHint": "Robuste Deck-Wand: fängt Schüsse ab, bremst Enterer und dämpft Rammenstöße."
+      "roleTag": "Starke Deckung",
+      "uiHint": "Stabile Holzwand: fängt Schüsse ab, bremst Enterer und federt Rammenstöße ab."
     },
     "rail": {
-      "name": "Seiten-/Heckreling",
+      "name": "Deck-Reling",
       "shortName": "Reling",
       "uiLabel": "Reling",
-      "roleTag": "Absturzschutz",
-      "uiHint": "Zaun an Seiten oder Heck: fängt rutschende Crew und Kanonen-Rückstoß vorm Wasser ab."
+      "roleTag": "Platsch-Schutz",
+      "uiHint": "Zaun an Seite oder Heck: fängt rutschende Crew und kickende Kanonen vorm Wasser ab!"
     },
     "ram": {
       "name": "Rammbock",
       "shortName": "Ramme",
       "uiLabel": "Ramme",
-      "roleTag": "Bug-Brecher",
-      "uiHint": "Bug-Keil, der beim Aufprall die Rivalen-Kajüte erschüttert und Frontkämpfer zurückstößt."
+      "roleTag": "Front-Knaller",
+      "uiHint": "Kommt an die Vorderkante: erschüttert die Rivalen-Kajüte und schubst Frontkämpfer weg!"
     },
     "swordsman": {
       "name": "Mochi-Fechter",
       "shortName": "Schwert",
       "uiLabel": "Schwert",
-      "roleTag": "Allround-Enterer",
-      "uiHint": "Flinker Allrounder: springt beim Kontakt rüber und kämpft auch nach dem Rückzug weiter."
+      "roleTag": "Mutiger Enterer",
+      "uiHint": "Frecher Allrounder! Hüpft beim Crash rüber aufs Gegner-Floß und kämpft munter weiter."
     },
     "shield": {
       "name": "Pudding-Schild",
       "shortName": "Schild",
       "uiLabel": "Schild",
-      "roleTag": "Front-Tank",
-      "uiHint": "Standhafter Anker an der Front: trotzt Pfeilen, kaum wegzustoßen und blockt Enterwege."
+      "roleTag": "Schwerer Tank",
+      "uiHint": "Wabbelig, aber nicht wegzukriegen! Trotzt Pfeilen, hält stand und blockt Enterwege."
     },
     "archer": {
       "name": "Eichel-Schütze",
       "shortName": "Schütze",
       "uiLabel": "Schütze",
-      "roleTag": "Fernkämpfer",
-      "uiHint": "Zuverlässiger Schütze übers Wasser. Leicht wegzustoßen — schütze ihn mit Relings oder Schilden."
+      "roleTag": "Wasser-Sniper",
+      "uiHint": "Lässt Eicheln übers Wasser regnen. Federleicht — schütz ihn mit Relings oder Schilden!"
     },
     "knight": {
       "name": "Pony-Ritter",
       "shortName": "Ritter",
       "uiLabel": "Ritter",
-      "roleTag": "Sturm-Brecher",
-      "uiHint": "Furchtloser Sturmläufer: prescht beim Aufprall vor und kegelt Rivalen direkt ins Meer!"
+      "roleTag": "Turbo-Stürmer",
+      "uiHint": "Prescht beim Aufprall los und kegelt Rivalen-Crews direkt ins Meer!"
     },
     "bomber": {
       "name": "Popcorn-Bomber",
       "shortName": "Bomber",
       "uiLabel": "Bomber",
-      "roleTag": "Wurf-Sprenger",
-      "uiHint": "Wirft Bomben über Wände hinweg und sprengt dichte Gruppen Richtung Wasser."
+      "roleTag": "Wand-Werfer",
+      "uiHint": "Wirft Knall-Snacks über Wände hinweg und lässt dichte Gruppen fliegen!"
     },
     "cannon": {
       "name": "Klößchen-Kanone",
       "shortName": "Kanone",
       "uiLabel": "Kanone",
-      "roleTag": "Rückstoß-Geschütz",
-      "uiHint": "Wuchtiger Treffer, starker Rückstoß! Stütze sie hinten mit einer Reling ab, sonst fliegt sie selbst raus."
+      "roleTag": "Mega-Rückstoß",
+      "uiHint": "Riesen-Wumms, Riesen-Rückstoß! Stell eine Reling dahinter, sonst fliegt sie selbst baden."
     }
   },
   "presets": {
     "boarding-rush": {
       "name": "Enter-Sturm",
       "difficulty": "Rush",
-      "tagline": "Bug-Ramme samt Schwertkämpfern & Rittern, die sofort dein Deck stürmen!"
+      "tagline": "Front-Ramme samt eifrigen Fechtern & Rittern, die sofort auf dein Deck hüpfen!"
     },
     "battering-ram": {
       "name": "Rammbock-Crew",
       "difficulty": "Wucht",
-      "tagline": "Harte Aufprallstöße mit Doppelschild, stürmenden Rittern & einem Bomber!"
+      "tagline": "Dicke Crashs mit Doppelschild, stürmenden Rittern und einem frechen Bomber!"
     },
     "artillery-fortress": {
       "name": "Artillerie-Festung",
       "difficulty": "Feuerkraft",
-      "tagline": "Abgestützte Zwillingskanonen und Schützen feuern quer übers offene Wasser!"
+      "tagline": "Abgestützte Zwillingskanonen und Schützen lassen es übers Wasser krachen!"
     },
     "blast-trap": {
       "name": "Sprengfalle",
       "difficulty": "Rückstoß",
-      "tagline": "Wand-Trichter mit zwei Popcorn-Bombern, die Angreifer direkt ins Meer jagen!"
+      "tagline": "Cleverer Wand-Trichter mit zwei Popcorn-Bombern — bereit, Enterer baden zu schicken!"
     },
     "heavy-phalanx": {
       "name": "Schwere Phalanx",
       "difficulty": "Robust",
-      "tagline": "Unbewegliche Dreier-Schildfront deckt zwei Schützen und eine Mittelkanone."
+      "tagline": "Drei pummelige Pudding-Schilde beschützen zwei Schützen und eine Mittelkanone."
     },
     "corner-citadel": {
       "name": "Eck-Zitadelle",
       "difficulty": "Knifflig",
-      "tagline": "Versetzte Kajüte im rechten Heckbunker hinter Barrikaden & Spreng-Abwehr!"
+      "tagline": "Kajüte versteckt in der hinteren rechten Ecke hinter starken Wänden & zwei Bombern!"
     },
     "storm-raiders": {
       "name": "Sturm-Plünderer",
       "difficulty": "Ausgewogen",
-      "tagline": "Ramme, Doppelschild, Doppelritter, Fechter & Bomber mit Reling-Rückhalt!"
+      "tagline": "Ramme, Doppelschild, Doppelritter, Schwert & Bomber — eine echte Allround-Crew!"
     },
     "admirals-flagship": {
       "name": "Admirals-Flaggschiff",
       "difficulty": "Boss",
-      "tagline": "Alle Taktiken vereint: Ramme, Schild-Tank, Ritter, Bomber & abgestützte Kanone!"
+      "tagline": "Das volle Programm: Ramme, Schild, Ritter, Bomber und eine abgestützte Kanone!"
     }
   }
 }

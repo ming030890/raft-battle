@@ -1,5 +1,5 @@
 {
-  "appTitle": "Tiny Raft Battle — Kawaii Physics Raft Clash",
+  "appTitle": "Tiny Raft Battle — Cute Physics Raft Clash",
   "languageLabel": "Language",
   "common": {
     "muteSound": "Mute sound",
@@ -9,87 +9,87 @@
     "you": "You",
     "free": "FREE",
     "myRaft": "My Raft",
-    "friendRaft": "Friend Raft",
+    "friendRaft": "Friend's Raft",
     "raftNumber": "Raft #{{n}}",
-    "cabinOnly": "Cabin Only"
+    "cabinOnly": "Just a Cabin!"
   },
   "menu": {
-    "rivalsCleared": "{{beaten}}/{{total}} Rivals Cleared",
-    "kicker": "PHYSICS RAFT AUTO-BATTLER",
+    "rivalsCleared": "{{beaten}}/{{total}} Rivals Beaten",
+    "kicker": "BUILD · RAM · SPLASH!",
     "title": "TINY RAFT BATTLE",
-    "subtitle": "Lash wooden rafts, brace Cannons with Rails, ram rival decks, and knock foes overboard!",
-    "playRivals": "Play Rivals",
+    "subtitle": "Build a tiny raft, guard your edges, crash into rivals, and send their crew for a swim!",
+    "playRivals": "Battle Rivals",
     "raftWorkshop": "Raft Workshop",
     "myRafts": "My Rafts ({{count}})",
     "friendDuel": "Friend Duel"
   },
   "opponents": {
     "title": "Rival Rafts",
-    "subtitle": "Inspect a rival, build your counter-raft & set sail!",
-    "cleared": "CLEARED",
+    "subtitle": "Peek at a rival, build your counter, and set sail!",
+    "cleared": "BEATEN",
     "ramTag": "RAM",
     "railsTag": "{{count}} RAILS",
     "starsAria": "{{stars}} stars",
-    "friendTitle": "Challenge a Friend's Raft",
-    "friendTagline": "Paste a TR1- raft code or share link to duel any player's creation!"
+    "friendTitle": "Duel a Friend's Raft",
+    "friendTagline": "Paste a friend's raft code or duel link to battle their build!"
   },
   "workshop": {
     "vs": "vs",
-    "collisionChannel": "▲ COLLISION CHANNEL ▼",
+    "collisionChannel": "▲ CRASH ZONE ▼",
     "rivalLocked": "Rival Locked",
-    "rivalPrefix": "Rival {{name}}",
-    "colLabel": "Col {{col}}",
+    "rivalPrefix": "Rival's {{name}}",
+    "colLabel": "Lane {{col}}",
     "move": "Move",
-    "tapTile": "Tap Tile",
+    "tapTile": "Pick Spot",
     "remove": "Remove",
     "erase": "Erase",
     "refund": "Refund",
     "undo": "Undo",
     "redo": "Redo",
-    "mirrorRaft": "Mirror Raft",
+    "mirrorRaft": "Flip Raft",
     "myRafts": "My Rafts",
     "shareRaft": "Share Raft",
     "sailAndFight": "SAIL & FIGHT!",
-    "moveHint": "Tap any tile on your lower wooden raft to move or swap this piece.",
-    "eraseHint": "Tap any unit, barricade, rail, or prow ram on your raft to refund it.",
-    "railEdgeHint": "Tap the glowing wooden deck rim on Left, Right, or Rear edges to mount Rails!",
-    "cannotMove": "Cannot move there.",
-    "cannotMountRam": "Cannot mount Ram.",
-    "cannotPlaceRail": "Cannot place Rail.",
-    "cannotRemove": "Cannot remove.",
-    "cannotPlace": "Cannot place component.",
+    "moveHint": "Tap any tile on your raft to move or swap this piece.",
+    "eraseHint": "Tap any crew, wall, rail, or ram on your raft to remove it for a full refund.",
+    "railEdgeHint": "Tap a glowing side or back edge of your raft to snap on a Rail!",
+    "cannotMove": "Can't move there!",
+    "cannotMountRam": "Can't put a Ram there!",
+    "cannotPlaceRail": "Can't put a Rail there!",
+    "cannotRemove": "Can't remove that!",
+    "cannotPlace": "Can't place that there!",
     "railEdges": {
       "left": "Left Edge",
       "right": "Right Edge",
-      "rear": "Rear Stern"
+      "rear": "Back Edge"
     },
     "errors": {
-      "outsideDeck": "Outside raft deck.",
-      "moveCabinFirst": "Move Captain's Cabin first — it cannot be overwritten.",
-      "notEnoughGold": "Not enough gold (need {{cost}}g).",
-      "nothingToMove": "Nothing to move.",
-      "tileEmpty": "Tile is already empty.",
-      "cabinMandatory": "Captain's Cabin is mandatory — tap Move to relocate it!",
-      "invalidRailSlot": "Invalid rail slot.",
-      "notEnoughGoldRail": "Not enough gold (Rail costs {{cost}}g).",
-      "noRailOnEdge": "No rail on that edge.",
-      "invalidProwCol": "Invalid prow column.",
-      "notEnoughGoldRam": "Not enough gold (Ram costs {{cost}}g).",
-      "noRamMounted": "No Battering Ram mounted."
+      "outsideDeck": "That's off the raft!",
+      "moveCabinFirst": "Move your Cabin first — you can't build on top of it!",
+      "notEnoughGold": "Not enough gold! You need {{cost}}g.",
+      "nothingToMove": "Nothing there to move.",
+      "tileEmpty": "That spot's already empty!",
+      "cabinMandatory": "Every raft needs a Captain's Cabin — tap Move to shift it!",
+      "invalidRailSlot": "Rails only fit on the side or back edges.",
+      "notEnoughGoldRail": "Not enough gold for a Rail ({{cost}}g).",
+      "noRailOnEdge": "No Rail on that edge.",
+      "invalidProwCol": "Pick a spot along the front edge for the Ram.",
+      "notEnoughGoldRam": "Not enough gold for a Ram ({{cost}}g).",
+      "noRamMounted": "No Ram to remove."
     }
   },
   "validation": {
-    "noCabin": "Every raft must include 1 Captain's Cabin.",
-    "multiCabin": "Only 1 Captain's Cabin is allowed per raft.",
-    "noBoardingRoute": "Keep at least 1 front-row deck tile open (no Wall/Cabin) for boarding routes!",
-    "overBudget": "Raft costs {{spent}}g, exceeding the {{budget}}g budget.",
-    "invalidUnit": "Unknown deck component or coordinate.",
-    "outOfBounds": "A component is outside the raft deck.",
-    "overlap": "Two components overlap on the same deck tile.",
-    "invalidRail": "Rails are restricted to side and rear edges.",
-    "railOutOfBounds": "A rail is placed out of bounds.",
-    "railOverlap": "Duplicate rail on the same edge slot.",
-    "invalidRam": "Ram must be mounted on a valid front prow column."
+    "noCabin": "Your raft needs a Captain's Cabin!",
+    "multiCabin": "One Captain's Cabin per raft — no double captains!",
+    "noBoardingRoute": "Leave at least 1 front spot open (no Wall or Cabin) so crew can jump aboard!",
+    "overBudget": "Over budget! That's {{spent}}g out of {{budget}}g.",
+    "invalidUnit": "Hmm, that raft piece doesn't look right.",
+    "outOfBounds": "A piece is floating off the raft!",
+    "overlap": "Two pieces are trying to share the same spot!",
+    "invalidRail": "Rails only go on the sides and back edge.",
+    "railOutOfBounds": "A Rail is hanging off the edge!",
+    "railOverlap": "There's already a Rail in that spot!",
+    "invalidRam": "Mount the Ram on a front-edge lane."
   },
   "battle": {
     "phases": {
@@ -98,21 +98,21 @@
       "retreat": "Retreat"
     },
     "splash": "SPLASH!",
-    "outcomeKicker": "{{collisions}} Raft Collisions · {{splashes}} Overboard Splashes",
+    "outcomeKicker": "{{collisions}} Crashes · {{splashes}} Splashes",
     "victory": "VICTORY!",
     "defeat": "DEFEAT!",
     "draw": "DRAW!",
     "reasons": {
-      "bothCollapsed": "Both Captain Cabins collapsed together!",
-      "enemyDestroyed": "Enemy Captain's Cabin destroyed!",
-      "yourDestroyed": "Your Captain's Cabin was destroyed!",
-      "timeUpYou": "Time up! Your Cabin held stronger ({{hp0}} vs {{hp1}} HP)!",
-      "timeUpRival": "Time up! Rival Cabin held stronger ({{hp1}} vs {{hp0}} HP)!",
-      "timeUpTie": "Time up! Dead tie at {{hp}} Cabin HP!",
-      "completed": "Battle completed"
+      "bothCollapsed": "Boom! Both Cabins went down at the exact same moment!",
+      "enemyDestroyed": "Splashdown! You smashed the rival's Cabin!",
+      "yourDestroyed": "Oof — your Captain's Cabin went down!",
+      "timeUpYou": "Time's up! Your Cabin held on better ({{hp0}} vs {{hp1}} HP)!",
+      "timeUpRival": "Time's up! The rival's Cabin held on better ({{hp1}} vs {{hp0}} HP)!",
+      "timeUpTie": "Time's up! Dead heat at {{hp}} Cabin HP!",
+      "completed": "Battle over!"
     },
     "nextRival": "Next Rival →",
-    "modifyRaft": "Modify Raft",
+    "modifyRaft": "Tweak Raft",
     "replay": "Replay",
     "share": "Share",
     "rivals": "Rivals",
@@ -134,37 +134,37 @@
   "share": {
     "titles": {
       "share": "Share Your Raft",
-      "paste": "Enter Friend Code",
-      "challenger": "Challenger Arrived!",
+      "paste": "Paste a Friend's Raft",
+      "challenger": "A Challenger Appears!",
       "pick": "Pick Your Raft"
     },
-    "fleetCost": "{{spent}}g Fleet",
-    "challengeCardLabel": "Challenge card",
+    "fleetCost": "{{spent}}g Build",
+    "challengeCardLabel": "Challenge message",
     "duelLinkLabel": "Duel link",
     "copied": "{{label}} copied!",
     "ready": "{{label}} ready!",
     "copyChallenge": "Copy Challenge Message",
     "copyLink": "Copy Direct Duel Link",
-    "haveFriendCode": "Have a Friend's Code? Paste It →",
-    "pasteHint": "Paste a friend's TR1- raft code or full challenge link below:",
-    "pastePlaceholder": "Paste TR1-... code or duel link",
-    "inspectChallenger": "Inspect Challenger",
+    "haveFriendCode": "Got a Friend's Code? Paste It →",
+    "pasteHint": "Paste a friend's raft code (TR1-...) or duel link below:",
+    "pastePlaceholder": "Paste TR1-... code or duel link here",
+    "inspectChallenger": "Check Out Raft",
     "backToMyRaft": "← Back to My Raft",
-    "incomingRival": "INCOMING RIVAL",
-    "chooseRaftBattle": "Choose Raft & Battle!",
-    "saveCopy": "Save Copy to My Rafts",
-    "pickHint": "Pick one of your saved rafts to duel {{name}}:",
-    "challengeMessage": "Can your chibi crew sink my \"{{name}}\" in Tiny Raft Battle?\nPaste this code into Friend Duel: {{code}}",
+    "incomingRival": "CHALLENGER",
+    "chooseRaftBattle": "Pick a Raft & Fight!",
+    "saveCopy": "Save a Copy to My Rafts",
+    "pickHint": "Choose one of your rafts to take on {{name}}:",
+    "challengeMessage": "Think your tiny crew can sink my \"{{name}}\" in Tiny Raft Battle?\nPaste this code in Friend Duel: {{code}}",
     "errors": {
-      "empty": "Paste a raft code, invite text, or challenge link first.",
-      "noCode": "No Tiny Raft Battle code (TR1-...) found in that message.",
-      "badPrefix": "Raft code must start with \"TR1-\".",
-      "corrupted": "Invalid or corrupted raft code.",
-      "unsupportedVersion": "Unsupported simulation version.",
-      "lengthMismatch": "Raft code length mismatch.",
-      "checksumMismatch": "Checksum mismatch: raft code was modified.",
-      "unknownUnit": "Unknown deck unit in raft code.",
-      "unknownRail": "Unknown rail edge in raft code."
+      "empty": "Paste a raft code, invite message, or duel link first!",
+      "noCode": "Couldn't find a raft code (TR1-...) in that text.",
+      "badPrefix": "Raft codes should start with \"TR1-\".",
+      "corrupted": "That raft code looks scrambled or incomplete.",
+      "unsupportedVersion": "This raft code is from a different game version.",
+      "lengthMismatch": "That raft code looks cut off or too long.",
+      "checksumMismatch": "Looks like a typo — part of the raft code was changed.",
+      "unknownUnit": "This raft code has a crew piece I don't recognize.",
+      "unknownRail": "This raft code has a Rail in a weird spot."
     }
   },
   "components": {
@@ -172,113 +172,113 @@
       "name": "Captain's Cabin",
       "shortName": "Cabin",
       "uiLabel": "Cabin",
-      "roleTag": "Core Objective",
-      "uiHint": "Your heart on deck. Keep it safe — sink the rival Cabin to win!"
+      "roleTag": "Protect Me!",
+      "uiHint": "The heart of your raft. Keep it standing — smash the rival's Cabin to win!"
     },
     "barricade": {
-      "name": "Timber Barricade",
+      "name": "Timber Wall",
       "shortName": "Wall",
       "uiLabel": "Wall",
-      "roleTag": "Deck Wall",
-      "uiHint": "Sturdy deck wall that blocks shots, stalls boarders, and cushions Ram hits."
+      "roleTag": "Tough Cover",
+      "uiHint": "Sturdy wooden wall. Blocks shots, slows boarders, and softens Ram hits."
     },
     "rail": {
-      "name": "Side/Rear Rail",
+      "name": "Deck Rail",
       "shortName": "Rail",
       "uiLabel": "Rail",
-      "roleTag": "Edge Guard",
-      "uiHint": "Side or rear fence that catches sliding crew and bracing Cannons before they splash."
+      "roleTag": "Splash Guard",
+      "uiHint": "Side or back fence that catches sliding crew and kicking Cannons before they splash!"
     },
     "ram": {
       "name": "Battering Ram",
       "shortName": "Ram",
       "uiLabel": "Ram",
-      "roleTag": "Prow Crusher",
-      "uiHint": "Prow battering wedge that jolts the rival Cabin and shoves frontliners back on impact."
+      "roleTag": "Front Crusher",
+      "uiHint": "Mounts on the front edge. Rattles the rival Cabin and shoves frontliners back on impact!"
     },
     "swordsman": {
       "name": "Mochi Swordsman",
       "shortName": "Sword",
       "uiLabel": "Sword",
-      "roleTag": "All-Round Boarder",
-      "uiHint": "Scrappy all-rounder. Leaps onto rival decks at contact and keeps fighting aboard."
+      "roleTag": "Scrappy Boarder",
+      "uiHint": "Plucky all-rounder. Hops onto the rival raft on clash and keeps swinging!"
     },
     "shield": {
       "name": "Pudding Shield",
       "shortName": "Shield",
       "uiLabel": "Shield",
-      "roleTag": "Frontline Tank",
-      "uiHint": "Rock-solid frontline anchor. Shrugs off arrows, resists pushback, and plugs boarding lanes."
+      "roleTag": "Heavy Tank",
+      "uiHint": "Wobbly but immovable! Shrugs off arrows, resists pushback, and plugs boarding lanes."
     },
     "archer": {
       "name": "Acorn Archer",
       "shortName": "Archer",
       "uiLabel": "Archer",
-      "roleTag": "Backline Shooter",
-      "uiHint": "Steady backline shooter firing across the water. Easy to knock overboard without cover."
+      "roleTag": "Sniping Shooter",
+      "uiHint": "Rains acorns across the water. Light as a feather — guard with Rails or Shields!"
     },
     "knight": {
       "name": "Pony Knight",
       "shortName": "Knight",
       "uiLabel": "Knight",
-      "roleTag": "Shock Charger",
-      "uiHint": "Fearless shock charger. Bursts across on clash to bowl rival crews straight into the sea."
+      "roleTag": "Zoomy Charger",
+      "uiHint": "Charges across on impact to bowl rival crews straight into the sea!"
     },
     "bomber": {
       "name": "Popcorn Bomber",
       "shortName": "Bomber",
       "uiLabel": "Bomber",
-      "roleTag": "Lobbing Blaster",
-      "uiHint": "Arcs bombs right over walls to scatter packed crews toward the water."
+      "roleTag": "Wall-Lobbing Blaster",
+      "uiHint": "Lobs explosive snacks right over walls to send crowded crews flying!"
     },
     "cannon": {
       "name": "Dumpling Cannon",
       "shortName": "Cannon",
       "uiLabel": "Cannon",
-      "roleTag": "Heavy Recoil Gun",
-      "uiHint": "Big punch, big kickback. Brace behind with a Rail or it may recoil itself overboard."
+      "roleTag": "Big Kickback",
+      "uiHint": "Huge blast, huge recoil! Put a Rail behind it or it'll launch itself into the ocean."
     }
   },
   "presets": {
     "boarding-rush": {
       "name": "Boarding Rush",
       "difficulty": "Rush",
-      "tagline": "Prow Battering Ram + frontline Swordsmen & Knights storming straight aboard!"
+      "tagline": "A front Ram with eager Swordsmen & Knights leaping straight onto your deck!"
     },
     "battering-ram": {
       "name": "Battering Ram",
-      "difficulty": "Impact",
-      "tagline": "Heavy shock collisions backed by Twin Shields, charging Knights & a Bomber!"
+      "difficulty": "Smash",
+      "tagline": "Big crashes backed by Twin Shields, charging Knights, and a sneaky Bomber!"
     },
     "artillery-fortress": {
       "name": "Artillery Fortress",
       "difficulty": "Firepower",
-      "tagline": "Twin recoil-braced Cannons and Archers pounding decks across open water!"
+      "tagline": "Twin rail-braced Cannons and Archers raining fire across the water!"
     },
     "blast-trap": {
       "name": "Blast Trap",
       "difficulty": "Knockback",
-      "tagline": "Wall-funneled deck with Twin Popcorn Bombers blasting invaders straight into the sea!"
+      "tagline": "Sneaky wall funnel with Twin Popcorn Bombers ready to launch boarders overboard!"
     },
     "heavy-phalanx": {
       "name": "Heavy Phalanx",
       "difficulty": "Tanky",
-      "tagline": "Immovable triple Shield front shielding dual Archers and a center Cannon."
+      "tagline": "Three chunky Pudding Shields guarding dual Archers and a center Cannon."
     },
     "corner-citadel": {
       "name": "Corner Citadel",
       "difficulty": "Tricky",
-      "tagline": "Off-center Cabin tucked in the right stern bunker behind Barricades & explosive defense!"
+      "tagline": "Cabin hiding in the back-right corner behind tough walls and twin Bombers!"
     },
     "storm-raiders": {
       "name": "Storm Raiders",
       "difficulty": "Balanced",
-      "tagline": "Prow Ram, Twin Shields, Twin Knights, Swordsman & Popcorn Bomber backed by Rails!"
+      "tagline": "Ram, Twin Shields, Twin Knights, Sword & Bomber — an all-around crew!"
     },
     "admirals-flagship": {
       "name": "Admiral's Flagship",
       "difficulty": "Boss",
-      "tagline": "Every tactic combined: Battering Ram, Shield tank, Knight charger, Bomber & braced Cannon!"
+      "tagline": "The whole toolbox: Ram, Shield, Knight, Bomber, and a braced Cannon!"
     }
   }
 }
