@@ -254,9 +254,11 @@ test('DockStore, ProgressStore, and SettingsStore persist Tiny Raft Battle state
 
   const settings = new SettingsStore({ storage: mem });
   settings.setMuted(true);
+  assert.equal(new SettingsStore({ storage: mem }).hasExplicitLocale(), false);
   settings.setLocale('zh-TW');
   const reloadedSettings = new SettingsStore({ storage: mem });
   assert.equal(reloadedSettings.isMuted(), true);
+  assert.equal(reloadedSettings.hasExplicitLocale(), true);
   assert.equal(reloadedSettings.getLocale(), 'zh-TW');
 });
 
@@ -302,4 +304,6 @@ test('i18n covers all 6 requested locales with concise number-free soldier descr
   assert.equal(detectBrowserLocale('de-DE'), 'de');
   assert.equal(detectBrowserLocale('en-US'), 'en');
   assert.equal(detectBrowserLocale('fr-FR'), 'en');
+  assert.equal(detectBrowserLocale(['fr-FR', 'zh-TW', 'en-US']), 'zh-TW');
+  assert.equal(detectBrowserLocale(['es-ES', 'ko-KR']), 'ko');
 });

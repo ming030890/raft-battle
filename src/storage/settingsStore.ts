@@ -11,35 +11,34 @@ interface StoredSettings {
 export class SettingsStore {
   private storage: KeyValueStorage | null;
   private muted: boolean;
-  private locale: Locale;
+  private explicitLocale: Locale | null;
 
   constructor({ storage = createBrowserStorage() }: { storage?: KeyValueStorage | null } = {}) {
     this.storage = storage;
     const loaded = this._load();
     this.muted = loaded.muted;
-    this.locale = loaded.locale;
+    this.explicitLocale = loaded.locale;
   }
 
-  private _load(): { muted: boolean; locale: Locale } {
+  private _load(): { muted: boolean; locale: Locale | null } {
     try {
       const raw = this.storage?.getItem(SETTINGS_STORAGE_KEY);
-      if (!raw) return { muted: false, locale: detectBrowserLocale() };
+      if (!raw) return { muted: false, locale: null };
       const parsed = JSON.parse(raw) as StoredSettings;
       return {
         muted: Boolean(parsed?.muted),
-        locale: isLocale(parsed?.locale) ? parsed.locale : detectBrowserLocale()
+        locale: isLocale(parsed?.locale) ? parsed.locale : null
       };
     } catch {
-      return { muted: false, locale: detectBrowserLocale() };
+      return { muted: false, locale: null };
     }
   }
 
   private _save(): void {
     try {
-      this.storage?.setItem(
-        SETTINGS_STORAGE_KEY,
-        JSON.stringify({ muted: this.muted, locale: this.locale })
-      );
+      const payload: { muted: boolean; locale?: Locale } = { muted: this.muted };
+      if (this.explicitLocale) payload.locale = this.explicitLocale;
+      this.storage?.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(payload));
     } catch {
       // Ignore storage errors
     }
@@ -55,13 +54,17 @@ export class SettingsStore {
     return this.muted;
   }
 
+  hasExplicitLocale(): boolean {
+    return this.explicitLocale !== null;
+  }
+
   getLocale(): Locale {
-    return this.locale;
+    return this.explicitLocale ?? detectBrowserLocale();
   }
 
   setLocale(val: Locale): Locale {
-    this.locale = isLocale(val) ? val : 'en';
+    this.explicitLocale = isLocale(val) ? val : 'en';
     this._save();
-    return this.locale;
+    return this.explicitLocale;
   }
 }

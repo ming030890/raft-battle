@@ -95,6 +95,16 @@ export function App() {
     document.title = t.appTitle;
   }, [locale, t.appTitle]);
 
+  useEffect(() => {
+    const onLanguageChange = () => {
+      if (!settings.hasExplicitLocale()) {
+        setLocaleState(settings.getLocale());
+      }
+    };
+    window.addEventListener('languagechange', onLanguageChange);
+    return () => window.removeEventListener('languagechange', onLanguageChange);
+  }, [settings]);
+
   const syncDock = useCallback(() => {
     setRafts([...dock.getRafts()]);
     setActiveRaftId(dock.getActiveRaft()?.id ?? null);

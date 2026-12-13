@@ -250,3 +250,14 @@ test('7. Language switcher covers all 6 locales, persists selection, and transla
 
   expect(errors).toEqual([]);
 });
+
+test('8. Defaults to system/browser language automatically when no manual override is saved', async ({ browser }) => {
+  const context = await browser.newContext({ locale: 'zh-TW' });
+  const page = await context.newPage();
+  const errors = trackRuntimeErrors(page);
+  await page.goto('/');
+  await expect(page.locator('.menu-title')).toHaveText('小小木筏大亂鬥');
+  await expect(page.locator('#menu-btn-lang')).toContainText('繁中');
+  expect(errors).toEqual([]);
+  await context.close();
+});

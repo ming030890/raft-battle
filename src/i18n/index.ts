@@ -33,9 +33,9 @@ export function isLocale(value: unknown): value is Locale {
   return value === 'en' || value === 'zh-TW' || value === 'zh-CN' || value === 'ja' || value === 'ko' || value === 'de';
 }
 
-export function detectBrowserLocale(rawLang?: string | null): Locale {
-  const lang = (rawLang ?? (typeof navigator !== 'undefined' ? navigator.language : '') ?? '').trim().toLowerCase();
-  if (!lang) return 'en';
+function matchSupportedLocale(rawTag: string): Locale | null {
+  const lang = rawTag.trim().toLowerCase().replace(/_/g, '-');
+  if (!lang) return null;
   if (lang.startsWith('zh')) {
     if (lang.includes('tw') || lang.includes('hk') || lang.includes('mo') || lang.includes('hant')) {
       return 'zh-TW';
@@ -45,6 +45,42 @@ export function detectBrowserLocale(rawLang?: string | null): Locale {
   if (lang.startsWith('ja')) return 'ja';
   if (lang.startsWith('ko')) return 'ko';
   if (lang.startsWith('de')) return 'de';
+  if (lang.startsWith('en')) return 'en';
+  return null;
+}
+
+export function detectBrowserLocale(rawLang?: string | readonly string[] | null): Locale {
+  if (typeof rawLang === 'string') {
+    return matchSupportedLocale(rawLang) ?? 'en';
+  }
+  if (Array.isArray(rawLang)) {
+    for (const tag of rawLang) {
+      const matched = matchSupportedLocale(tag);
+      if (matched) return matched;
+    }
+    return 'en';
+  }
+
+  const candidates: string[] = [];
+  if (typeof navigator !== 'undefined') {
+    if (Array.isArray(navigator.languages)) {
+      candidates.push(...navigator.languages);
+    }
+    if (typeof navigator.language === 'string') {
+      candidates.push(navigator.language);
+    }
+  }
+  try {
+    const intlLocale = Intl.DateTimeFormat().resolvedOptions().locale;
+    if (intlLocale) candidates.push(intlLocale);
+  } catch {
+    // Ignore Intl errors in restricted environments
+  }
+
+  for (const tag of candidates) {
+    const matched = matchSupportedLocale(tag);
+    if (matched) return matched;
+  }
   return 'en';
 }
 
