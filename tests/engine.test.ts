@@ -32,7 +32,7 @@ function simpleRaft(
   };
 }
 
-test('All 8 rival raft presets validate at exact 650g budget with open boarding routes', () => {
+test('All 8 rival raft presets validate at exact 700g budget with open boarding routes', () => {
   assert.equal(PRESETS.length, 8);
   for (let i = 0; i < PRESETS.length; i++) {
     const p = PRESETS[i];
@@ -67,13 +67,14 @@ test('Validation enforces Cabin, budget, no overlap, side/rear Rails, max 1 Ram,
     true
   );
 
-  // Over budget (5 cannons = 725 > 650)
+  // Over budget (6 cannons = 840 > 700)
   const over = simpleRaft([
     { type: 'cannon', col: 0, row: 2 },
     { type: 'cannon', col: 1, row: 2 },
     { type: 'cannon', col: 2, row: 2 },
     { type: 'cannon', col: 3, row: 2 },
-    { type: 'cannon', col: 4, row: 2 }
+    { type: 'cannon', col: 4, row: 2 },
+    { type: 'cannon', col: 2, row: 1 }
   ]);
   assert.equal(
     validateRaftBuild(over).errors.some((e) => e.code === 'OVER_BUDGET'),

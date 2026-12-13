@@ -465,6 +465,7 @@ export class RaftSimulation {
     const pendingSoldierDmg = new Map<number, number>();
     const pendingStructDmg = new Map<number, number>();
     const pendingRailDmg = new Map<number, number>();
+    const pendingPanic = new Map<number, number>();
     const impulseX = new Map<number, number>();
     const impulseY = new Map<number, number>();
 
@@ -631,7 +632,7 @@ export class RaftSimulation {
                 const push = kb / victim.mass;
                 impulseX.set(victim.id, (impulseX.get(victim.id) || 0) + dirX * push);
                 impulseY.set(victim.id, (impulseY.get(victim.id) || 0) + dirY * push);
-                if (push > 1.8) victim.panicTimer = Math.max(victim.panicTimer, 0.45);
+                if (push > 1.8) pendingPanic.set(victim.id, Math.max(pendingPanic.get(victim.id) || 0, 0.45));
               }
             } else {
               pendingStructDmg.set(target.id, (pendingStructDmg.get(target.id) || 0) + dmg);
@@ -745,6 +746,10 @@ export class RaftSimulation {
       }
     }
 
+    for (const [id, dur] of pendingPanic.entries()) {
+      const s = this.soldiers.find((u) => u.id === id);
+      if (s && s.state === 'active') s.panicTimer = Math.max(s.panicTimer, dur);
+    }
     for (const p of spawnedProjectiles) this.projectiles.push(p);
 
     // 3. Step Projectiles & Resolve Impacts / Explosions
