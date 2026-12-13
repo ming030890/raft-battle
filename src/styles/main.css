@@ -1291,3 +1291,61 @@ body {
   font-weight: 900;
 }
 
+
+/* Locked workshop tools & stage unlock badges */
+.dock-item {
+  position: relative;
+}
+
+.dock-item.locked {
+  opacity: 0.56;
+  filter: grayscale(0.55);
+  border-style: dashed;
+}
+
+.dock-lock-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 4px;
+  border-radius: 999px;
+  background: rgba(44, 34, 30, 0.88);
+  color: #ffe8a3;
+  font-size: 9px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.feat-tag.unlock-tag {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+}
+
+.feat-tag.unlock-tag.unlocked {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #22c55e;
+}
+
+.feat-tag.boss-gold {
+  background: #fee2e2;
+  color: #991b1b;
+  border: 1px solid #f87171;
+}
+
+.outcome-unlock-banner {
+  margin: 6px auto 8px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fef08a, #fde047);
+  border: 2px solid #43322c;
+  color: #43322c;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  box-shadow: 0 2px 0 #43322c;
+}

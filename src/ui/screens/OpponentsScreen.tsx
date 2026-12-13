@@ -1,6 +1,8 @@
 import { h } from 'preact';
+import { COMPONENTS, DEFAULT_RULES } from '../../config/rules.ts';
 import { PRESETS } from '../../engine/presets.ts';
 import type { PresetRaft } from '../../engine/types.ts';
+import { validateRaftBuild } from '../../engine/validation.ts';
 import { getPresetCopy, useTranslation } from '../../i18n/index.ts';
 import { IconHome, IconShare, IconSound } from '../components/Icons.tsx';
 import { RaftThumb } from '../components/RaftThumb.tsx';
@@ -49,6 +51,8 @@ export function OpponentsScreen({
         {PRESETS.map((preset) => {
           const cleared = beatenIds.has(preset.id);
           const copy = getPresetCopy(preset, t);
+          const spent = validateRaftBuild(preset, DEFAULT_RULES, { ignoreBudget: true }).spent;
+          const unlockSpec = preset.unlocksComponent ? COMPONENTS[preset.unlocksComponent] : null;
           return (
             <button
               key={preset.id}
@@ -70,6 +74,12 @@ export function OpponentsScreen({
                     {'☆'.repeat(5 - preset.stars)}
                   </span>
                   <span className="diff-tag">{copy.difficulty}</span>
+                  {spent > DEFAULT_RULES.budget && <span className="feat-tag boss-gold">{spent}g</span>}
+                  {unlockSpec && (
+                    <span className={`feat-tag unlock-tag ${cleared ? 'unlocked' : ''}`}>
+                      {cleared ? '✓' : '🔓'} {t(`components.${unlockSpec.type}.shortName`, { defaultValue: unlockSpec.shortName })}
+                    </span>
+                  )}
                   {preset.ram && <span className="feat-tag">{t('opponents.ramTag')}</span>}
                   {preset.rails.length > 0 && (
                     <span className="feat-tag">{t('opponents.railsTag', { count: preset.rails.length })}</span>

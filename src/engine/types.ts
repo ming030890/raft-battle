@@ -6,7 +6,8 @@ export type SoldierType =
   | 'archer'
   | 'knight'
   | 'bomber'
-  | 'cannon';
+  | 'cannon'
+  | 'ninja';
 
 export type DeckUnitType = 'cabin' | 'barricade' | SoldierType;
 export type EdgeComponentType = 'rail' | 'ram';
@@ -36,6 +37,7 @@ export interface ComponentSpec {
   recoil?: number;
   splashRadius?: number;
   frontalArrowMult?: number;
+  vaultDistance?: number;
   placement: 'deck' | 'edge' | 'prow';
 }
 
@@ -96,6 +98,8 @@ export interface PresetRaft {
   stars: number;
   tagline: string;
   tip: string;
+  unlocksComponent?: ComponentType;
+  allowOverBudget?: boolean;
   deck: DeckItem[];
   rails: RailItem[];
   ram: RamItem | null;
@@ -159,6 +163,14 @@ export interface SimSoldier {
   chargingTimer: number;
   chargeDirX: number;
   chargeDirY: number;
+  vaultCd: number;
+  vaultTimer: number;
+  vaultDuration: number;
+  vaultStartX: number;
+  vaultStartY: number;
+  vaultTargetX: number;
+  vaultTargetY: number;
+  landRecovery: number;
   state: 'active' | 'falling' | 'dead';
   fallTimer: number;
   hitFlash: number;
@@ -234,6 +246,7 @@ export interface SimEvent {
     | 'cabin_hit'
     | 'melee'
     | 'charge'
+    | 'ninja_vault'
     | 'arrow_fire'
     | 'bomb_explode'
     | 'cannon_fire'

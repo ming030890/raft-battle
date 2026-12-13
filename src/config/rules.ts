@@ -49,7 +49,8 @@ export const DECK_UNIT_ORDER: readonly DeckUnitType[] = [
   'archer',
   'knight',
   'bomber',
-  'cannon'
+  'cannon',
+  'ninja'
 ];
 
 export const RAIL_EDGE_ORDER: readonly RailEdge[] = ['left', 'right', 'rear'];
@@ -60,20 +61,30 @@ export const SOLDIER_TYPES: readonly SoldierType[] = [
   'archer',
   'knight',
   'bomber',
-  'cannon'
+  'cannon',
+  'ninja'
 ];
 
 export const WORKSHOP_TOOLS: readonly ComponentType[] = [
   'swordsman',
-  'shield',
   'archer',
+  'shield',
   'knight',
   'bomber',
   'cannon',
+  'ninja',
   'barricade',
   'rail',
   'ram',
   'cabin'
+];
+
+export const STARTER_UNLOCKED_COMPONENTS: readonly ComponentType[] = [
+  'cabin',
+  'barricade',
+  'rail',
+  'swordsman',
+  'archer'
 ];
 
 export const COMPONENTS: Record<ComponentType, ComponentSpec> = {
@@ -273,6 +284,26 @@ export const COMPONENTS: Record<ComponentType, ComponentSpec> = {
     splashRadius: 0.85,
     recoil: 8.8,
     placement: 'deck'
+  },
+  ninja: {
+    type: 'ninja',
+    name: 'Shadow Ninja',
+    shortName: 'Ninja',
+    uiLabel: 'Ninja',
+    uiHint: 'Vaults over front walls on collision to ambush backline shooters. Fragile if caught!',
+    roleTag: 'Vaulting Assassin',
+    category: 'melee',
+    cost: 100,
+    hp: 78,
+    mass: 0.78,
+    radius: 0.27,
+    moveSpeed: 2.4,
+    damage: 25,
+    attackInterval: 0.84,
+    range: 0.92,
+    knockback: 1.5,
+    vaultDistance: 2.35,
+    placement: 'deck'
   }
 };
 
@@ -283,7 +314,8 @@ export function isSoldierType(type: string): type is SoldierType {
     type === 'archer' ||
     type === 'knight' ||
     type === 'bomber' ||
-    type === 'cannon'
+    type === 'cannon' ||
+    type === 'ninja'
   );
 }
 

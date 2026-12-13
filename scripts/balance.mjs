@@ -10,7 +10,7 @@ function pad(str, n) {
 function runBalanceSuite() {
   const n = PRESETS.length;
   for (let i = 0; i < n; i++) {
-    const val = validateRaftBuild(PRESETS[i]);
+    const val = validateRaftBuild(PRESETS[i], DEFAULT_RULES, { ignoreBudget: Boolean(PRESETS[i].allowOverBudget) });
     if (!val.valid) {
       console.error(`Preset "${PRESETS[i].name}" INVALID:`, val.errors);
       process.exitCode = 1;

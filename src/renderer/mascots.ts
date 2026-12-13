@@ -584,9 +584,63 @@ export function drawSoldierMascot(
       ctx.beginPath();
       ctx.arc(bx + size * 0.12, by - size * 0.18, sparkR * 0.72, 0, Math.PI * 2);
       ctx.fill();
+    } else if (type === 'ninja') {
+      // Fluttering team scarf tail behind the shinobi
+      const flutter = Math.sin(t * 11 + x * 0.1) * size * 0.06;
+      ctx.fillStyle = main;
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.2, size * 0.1);
+      ctx.quadraticCurveTo(-size * 0.44, size * 0.05 + flutter, -size * 0.5, size * 0.24 + flutter);
+      ctx.lineTo(-size * 0.3, size * 0.26 + flutter * 0.6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Midnight shinobi hood & outfit
+      ctx.fillStyle = '#2c2f48';
+      ctx.beginPath();
+      ctx.ellipse(0, size * 0.02, size * 0.36, size * 0.34, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Team-colored ninja headband + forehead metal plate
+      ctx.fillStyle = main;
+      roundRectPath(ctx, -size * 0.35, -size * 0.24, size * 0.7, size * 0.14, size * 0.06);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#dfe7f5';
+      roundRectPath(ctx, -size * 0.14, -size * 0.22, size * 0.28, size * 0.1, size * 0.03);
+      ctx.fill();
+      ctx.stroke();
+
+      // Warm face opening under the shinobi mask
+      ctx.fillStyle = '#fff4df';
+      roundRectPath(ctx, -size * 0.24, -size * 0.09, size * 0.48, size * 0.17, size * 0.08);
+      ctx.fill();
+      ctx.stroke();
+
+      // Gleaming short katana on the right side (swings forward on attack!)
+      const slashAng = atk > 0.01 ? -0.95 * Math.min(1, atk * 5) : 0;
+      ctx.save();
+      ctx.translate(size * 0.31, size * 0.06);
+      ctx.rotate(slashAng + 0.25);
+      ctx.fillStyle = '#eef4ff';
+      ctx.beginPath();
+      ctx.moveTo(-size * 0.04, 0);
+      ctx.lineTo(size * 0.05, -size * 0.36);
+      ctx.lineTo(size * 0.08, -size * 0.3);
+      ctx.lineTo(size * 0.03, 0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f5c04f';
+      roundRectPath(ctx, -size * 0.06, -size * 0.02, size * 0.12, size * 0.05, size * 0.02);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
-    drawFace(ctx, 0, size * 0.02, size * 0.88, mood);
+    drawFace(ctx, 0, type === 'ninja' ? 0 : size * 0.02, size * (type === 'ninja' ? 0.78 : 0.88), mood);
   }
 
   // Hit flash overlay
@@ -840,11 +894,21 @@ export function drawBarricade(
 
   if (hpRatio < 0.6) {
     ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = Math.max(1.3, lw * 0.6);
+    ctx.lineWidth = Math.max(1.5, lw * 0.68);
     ctx.beginPath();
-    ctx.moveTo(-size * 0.12, -size * 0.2);
-    ctx.lineTo(size * 0.05, 0.04 * size);
-    ctx.lineTo(-size * 0.06, 0.22 * size);
+    ctx.moveTo(-size * 0.14, -size * 0.22);
+    ctx.lineTo(size * 0.05, 0.02 * size);
+    ctx.lineTo(-size * 0.06, 0.24 * size);
+    ctx.stroke();
+  }
+  if (hpRatio < 0.35) {
+    // Second severe splinter crack when Barricade is about to break!
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = Math.max(1.5, lw * 0.72);
+    ctx.beginPath();
+    ctx.moveTo(size * 0.22, -size * 0.2);
+    ctx.lineTo(size * 0.08, -size * 0.02);
+    ctx.lineTo(size * 0.2, size * 0.22);
     ctx.stroke();
   }
 
@@ -873,21 +937,29 @@ export function drawRailSegment(
   hitFlash = 0
 ): void {
   ctx.save();
+  // Wobble slightly on impact when stressed
+  const wob = hitFlash > 0.01 ? Math.sin(hitFlash * 90) * 2.2 : 0;
+  const isHoriz = Math.abs(x2 - x1) > Math.abs(y2 - y1);
+  const wx1 = x1 + (isHoriz ? 0 : wob);
+  const wy1 = y1 + (isHoriz ? wob : 0);
+  const wx2 = x2 + (isHoriz ? 0 : wob);
+  const wy2 = y2 + (isHoriz ? wob : 0);
+
   ctx.lineCap = 'round';
   // Outer outline
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = thickness + 4;
   ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
+  ctx.moveTo(wx1, wy1);
+  ctx.lineTo(wx2, wy2);
   ctx.stroke();
 
-  // Warm wooden fence beam (cracks/darkens slightly when hurt)
-  ctx.strokeStyle = hitFlash > 0.01 ? '#ffffff' : hpRatio < 0.5 ? '#c67d47' : '#f2c58a';
+  // Warm wooden fence beam (cracks/darkens when stressed)
+  ctx.strokeStyle = hitFlash > 0.01 ? '#ffffff' : hpRatio < 0.35 ? '#a85a32' : hpRatio < 0.55 ? '#c67d47' : '#f2c58a';
   ctx.lineWidth = thickness;
   ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x2, y2);
+  ctx.moveTo(wx1, wy1);
+  ctx.lineTo(wx2, wy2);
   ctx.stroke();
 
   // Subtle wood highlight along center of rail
@@ -895,8 +967,28 @@ export function drawRailSegment(
     ctx.strokeStyle = 'rgba(255, 250, 232, 0.42)';
     ctx.lineWidth = Math.max(1.2, thickness * 0.28);
     ctx.beginPath();
-    ctx.moveTo(x1, y1);
-    ctx.lineTo(x2, y2);
+    ctx.moveTo(wx1, wy1);
+    ctx.lineTo(wx2, wy2);
+    ctx.stroke();
+  }
+
+  // Progressive jagged wood-stress crack in middle of rail below 55% HP
+  if (hpRatio < 0.55) {
+    const mx = (wx1 + wx2) * 0.5;
+    const my = (wy1 + wy2) * 0.5;
+    const r = thickness * 0.65;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    if (isHoriz) {
+      ctx.moveTo(mx - r * 0.6, my - r * 0.8);
+      ctx.lineTo(mx + r * 0.15, my);
+      ctx.lineTo(mx - r * 0.4, my + r * 0.8);
+    } else {
+      ctx.moveTo(mx - r * 0.8, my - r * 0.6);
+      ctx.lineTo(mx, my + r * 0.15);
+      ctx.lineTo(mx + r * 0.8, my - r * 0.4);
+    }
     ctx.stroke();
   }
 
@@ -905,8 +997,8 @@ export function drawRailSegment(
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.8;
   for (const [px, py] of [
-    [x1, y1],
-    [x2, y2]
+    [wx1, wy1],
+    [wx2, wy2]
   ]) {
     ctx.fillStyle = teamMain(team);
     ctx.beginPath();

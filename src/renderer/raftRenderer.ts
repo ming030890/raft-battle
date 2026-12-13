@@ -408,6 +408,32 @@ export class RaftBattleRenderer {
             kind: i % 2 === 0 ? 'star' : 'smoke'
           });
         }
+      } else if (ev.type === 'ninja_vault') {
+        this.rings.push({
+          x,
+          y,
+          maxR: 0.72,
+          color: '#c4b5fd',
+          age: 0,
+          life: 0.32,
+          lineWidth: 2.8
+        });
+        for (let i = 0; i < 6; i++) {
+          const ang = (i / 6) * Math.PI * 2;
+          this.pushParticle({
+            x,
+            y,
+            vx: Math.cos(ang) * 1.4,
+            vy: Math.sin(ang) * 1.4,
+            size: 5 + (i % 2) * 2,
+            color: i % 2 === 0 ? '#ddd6fe' : '#f5f3ff',
+            age: 0,
+            life: 0.36,
+            rot: 0,
+            vrot: 0,
+            kind: 'smoke'
+          });
+        }
       }
     }
   }
@@ -435,7 +461,11 @@ export class RaftBattleRenderer {
     this.particles = this.particles.filter((p) => p.age < p.life);
   }
 
-  render(snap: SimSnapshot, animDt = 1 / 60): void {
+  render(
+    snap: SimSnapshot,
+    animDt = 1 / 60,
+    finisher?: { x: number; y: number; alpha: number } | null
+  ): void {
     this.computeTransform();
     if (snap.tick !== this.lastTick) {
       this.ingestEvents(snap.events);
@@ -575,18 +605,53 @@ export class RaftBattleRenderer {
 
     for (const sol of snap.soldiers) {
       if (sol.state !== 'active') continue;
+      const isVaulting = sol.vaultTimer > 0 && sol.vaultDuration > 0;
       drawables.push({
-        y: sol.y,
+        y: isVaulting ? sol.y + 4 : sol.y,
         draw: () => {
           const mood =
             sol.panicTimer > 0.05
               ? 'panic'
               : sol.blockFlash > 0.05
                 ? 'block'
-                : sol.attackFlash > 0.05
+                : sol.attackFlash > 0.05 || isVaulting
                   ? 'attack'
                   : 'idle';
-          drawSoldierMascot(ctx, sol.type, sol.team, this.wx(sol.x), this.wy(sol.y), s * 0.88, {
+          const sx = this.wx(sol.x);
+          const sy = this.wy(sol.y);
+          if (isVaulting) {
+            const u = 1 - sol.vaultTimer / sol.vaultDuration;
+            const arc = Math.sin(u * Math.PI);
+            const liftPx = arc * s * 1.15;
+            // Ground shadow underneath airborne ninja
+            ctx.save();
+            ctx.fillStyle = `rgba(28, 22, 42, ${(0.28 * (1 - arc * 0.45)).toFixed(2)})`;
+            ctx.beginPath();
+            ctx.ellipse(sx, sy + s * 0.14, s * (0.28 - arc * 0.08), s * (0.14 - arc * 0.04), 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(sx, sy - liftPx);
+            ctx.rotate(u * Math.PI * 2 * (sol.team === 0 ? 1 : -1));
+            drawSoldierMascot(ctx, sol.type, sol.team, 0, 0, s * (0.88 + arc * 0.14), {
+              mood,
+              time: t,
+              hpRatio: sol.hp / sol.maxHp,
+              facingX: sol.facingX,
+              facingY: sol.facingY,
+              vx: sol.vx,
+              vy: sol.vy,
+              charging: false,
+              hitFlash: sol.hitFlash,
+              attackFlash: sol.attackFlash,
+              blockFlash: sol.blockFlash,
+              showHpBar: false
+            });
+            ctx.restore();
+            return;
+          }
+          drawSoldierMascot(ctx, sol.type, sol.team, sx, sy, s * 0.88, {
             mood,
             time: t,
             hpRatio: sol.hp / sol.maxHp,
@@ -812,6 +877,20 @@ export class RaftBattleRenderer {
     // Brief warm screen flash on big ram hits
     if (this.flashAlpha > 0.01) {
       ctx.fillStyle = `rgba(255, 240, 180, ${this.flashAlpha.toFixed(2)})`;
+      ctx.fillRect(0, 0, this.cssW, this.cssH);
+    }
+
+    // 0.35x Finisher Cam warm radial spotlight on fatal blow
+    if (finisher && finisher.alpha > 0.01) {
+      const fx = this.wx(finisher.x);
+      const fy = this.wy(finisher.y);
+      const innerR = Math.max(48, s * 1.35);
+      const outerR = Math.max(this.cssW, this.cssH) * 0.82;
+      const grad = ctx.createRadialGradient(fx, fy, innerR, fx, fy, outerR);
+      grad.addColorStop(0, 'rgba(255, 232, 160, 0)');
+      grad.addColorStop(0.55, `rgba(38, 22, 16, ${(0.24 * finisher.alpha).toFixed(2)})`);
+      grad.addColorStop(1, `rgba(24, 14, 12, ${(0.56 * finisher.alpha).toFixed(2)})`);
+      ctx.fillStyle = grad;
       ctx.fillRect(0, 0, this.cssW, this.cssH);
     }
   }

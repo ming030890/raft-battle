@@ -2,6 +2,7 @@ import { h } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SoundManager } from '../../audio/sfx.ts';
 import { COMPONENTS, DEFAULT_RULES, WORKSHOP_TOOLS, isDeckUnitType } from '../../config/rules.ts';
+import { getUnlockStageForComponent } from '../../engine/presets.ts';
 import {
   getOpponentDisplayName,
   translateValidationError,
@@ -10,18 +11,21 @@ import {
 } from '../../i18n/index.ts';
 import {
   WorkshopRenderer,
+  type WorkshopDragState,
   type WorkshopHitTarget,
   type WorkshopSelection
 } from '../../renderer/workshopRenderer.ts';
-import type { OpponentSource, RaftBuild, ToolType } from '../../engine/types.ts';
+import type { ComponentType, DeckUnitType, OpponentSource, RaftBuild, ToolType } from '../../engine/types.ts';
 import {
   IconDock,
   IconEraser,
   IconHome,
+  IconLock,
   IconMirror,
   IconRedo,
   IconShare,
   IconSound,
+  IconTrash,
   IconUndo
 } from '../components/Icons.tsx';
 import { MascotIcon } from '../components/MascotIcon.tsx';
@@ -31,6 +35,7 @@ interface WorkshopScreenProps {
   workshop: WorkshopState;
   revision: number;
   opponent: OpponentSource;
+  unlockedComponents: Set<ComponentType>;
   activeRaftName: string;
   muted: boolean;
   sfx: SoundManager;
@@ -47,6 +52,7 @@ export function WorkshopScreen({
   workshop,
   revision,
   opponent,
+  unlockedComponents,
   activeRaftName,
   muted,
   sfx,
@@ -62,12 +68,45 @@ export function WorkshopScreen({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<WorkshopRenderer | null>(null);
   const hoveredRef = useRef<WorkshopHitTarget | null>(null);
+  const dragRef = useRef<WorkshopDragState | null>(null);
+  const pendingDragRef = useRef<{
+    pointerId: number;
+    fromCol: number;
+    fromRow: number;
+    type: DeckUnitType;
+    startX: number;
+    startY: number;
+  } | null>(null);
+  const sweepRef = useRef<{
+    pointerId: number;
+    mode: 'rail-add' | 'rail-remove' | 'erase';
+    visited: Set<string>;
+    step: number;
+  } | null>(null);
+
   const [activeTool, setActiveTool] = useState<ToolType>('swordsman');
   const [selected, setSelected] = useState<WorkshopSelection>(null);
   const [moveMode, setMoveMode] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
+  // If the active tool becomes locked (e.g. switched from Friend Duel back to Campaign), fall back to swordsman
+  useEffect(() => {
+    if (activeTool !== 'erase' && !unlockedComponents.has(activeTool)) {
+      setActiveTool('swordsman');
+    }
+  }, [activeTool, unlockedComponents]);
+
   const validation = useMemo(() => workshop.getValidation(), [workshop, revision]);
+  const lockedInBuild = useMemo<ComponentType[]>(() => {
+    const locked = new Set<ComponentType>();
+    for (const item of workshop.build.deck) {
+      if (!unlockedComponents.has(item.type)) locked.add(item.type);
+    }
+    if (workshop.build.ram && !unlockedComponents.has('ram')) locked.add('ram');
+    if (workshop.build.rails.length > 0 && !unlockedComponents.has('rail')) locked.add('rail');
+    return [...locked];
+  }, [workshop, revision, unlockedComponents]);
+
   const enemyBuild: RaftBuild = useMemo(
     () => ({
       name: opponent.data.name,
@@ -110,6 +149,7 @@ export function WorkshopScreen({
       renderer.render({
         ...s,
         hovered: hoveredRef.current,
+        drag: dragRef.current,
         time: (now - start) / 1000
       });
       rafId = requestAnimationFrame(draw);
@@ -125,16 +165,7 @@ export function WorkshopScreen({
     setNotice(msg);
   };
 
-  const handleCanvasPointerDown = (e: PointerEvent) => {
-    const renderer = rendererRef.current;
-    if (!renderer) return;
-    const hit = renderer.screenToHitTarget(e.clientX, e.clientY, activeTool);
-    if (!hit) {
-      setSelected(null);
-      setMoveMode(false);
-      return;
-    }
-
+  const applyTapAction = (hit: WorkshopHitTarget) => {
     // 1. Tapping locked rival raft inspects the piece
     if (hit.zone === 'enemy' && hit.kind === 'deck' && hit.col !== undefined && hit.row !== undefined) {
       const enemyPiece = enemyBuild.deck.find((d) => d.col === hit.col && d.row === hit.row);
@@ -296,6 +327,222 @@ export function WorkshopScreen({
     }
   };
 
+  const handleCanvasPointerDown = (e: PointerEvent) => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+    const hit = renderer.screenToHitTarget(e.clientX, e.clientY, activeTool);
+    if (!hit) {
+      setSelected(null);
+      setMoveMode(false);
+      return;
+    }
+
+    // Start sweep-to-paint for Rail or Eraser strokes
+    if (activeTool === 'rail' && hit.zone === 'player' && hit.kind === 'rail' && hit.edge && hit.index !== undefined) {
+      const hadRail = Boolean(workshop.getRailAt(hit.edge, hit.index));
+      const key = `${hit.edge}:${hit.index}`;
+      sweepRef.current = {
+        pointerId: e.pointerId,
+        mode: hadRail ? 'rail-remove' : 'rail-add',
+        visited: new Set([key]),
+        step: 1
+      };
+      try {
+        (e.currentTarget as HTMLCanvasElement)?.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore capture errors
+      }
+      applyTapAction(hit);
+      return;
+    }
+
+    if (activeTool === 'erase' && hit.zone === 'player') {
+      const key =
+        hit.kind === 'deck'
+          ? `d:${hit.col},${hit.row}`
+          : hit.kind === 'rail'
+            ? `r:${hit.edge}:${hit.index}`
+            : `ram:${hit.col}`;
+      sweepRef.current = {
+        pointerId: e.pointerId,
+        mode: 'erase',
+        visited: new Set([key]),
+        step: 1
+      };
+      try {
+        (e.currentTarget as HTMLCanvasElement)?.setPointerCapture?.(e.pointerId);
+      } catch {
+        // Ignore capture errors
+      }
+      applyTapAction(hit);
+      return;
+    }
+
+    // Start potential Direct Drag-to-Swap when grabbing an existing player deck unit (outside Move mode)
+    if (
+      !moveMode &&
+      hit.zone === 'player' &&
+      hit.kind === 'deck' &&
+      hit.col !== undefined &&
+      hit.row !== undefined
+    ) {
+      const existing = workshop.getDeckItemAt(hit.col, hit.row);
+      if (existing) {
+        pendingDragRef.current = {
+          pointerId: e.pointerId,
+          fromCol: hit.col,
+          fromRow: hit.row,
+          type: existing.type,
+          startX: e.clientX,
+          startY: e.clientY
+        };
+        try {
+          (e.currentTarget as HTMLCanvasElement)?.setPointerCapture?.(e.pointerId);
+        } catch {
+          // Ignore capture errors
+        }
+        return;
+      }
+    }
+
+    applyTapAction(hit);
+  };
+
+  const handleCanvasPointerMove = (e: PointerEvent) => {
+    const renderer = rendererRef.current;
+    if (!renderer) return;
+
+    // 1. Active Sweep-to-Paint stroke (Rail or Eraser)
+    const sweep = sweepRef.current;
+    if (sweep && sweep.pointerId === e.pointerId) {
+      const hit = renderer.screenToHitTarget(e.clientX, e.clientY, activeTool);
+      if (!hit || hit.zone !== 'player') return;
+      if (sweep.mode === 'rail-add' || sweep.mode === 'rail-remove') {
+        if (hit.kind !== 'rail' || !hit.edge || hit.index === undefined) return;
+        const key = `${hit.edge}:${hit.index}`;
+        if (sweep.visited.has(key)) return;
+        sweep.visited.add(key);
+        const hasRail = Boolean(workshop.getRailAt(hit.edge, hit.index));
+        if (sweep.mode === 'rail-add' && !hasRail) {
+          const res = workshop.placeRail(hit.edge, hit.index);
+          if (res.ok) {
+            sfx.playPlace(sweep.step++);
+            setNotice(null);
+            onBuildMutated();
+          } else {
+            sfx.playError();
+            flashNotice(translateWorkshopReason(res.reason, t('workshop.cannotPlaceRail'), t));
+          }
+        } else if (sweep.mode === 'rail-remove' && hasRail) {
+          const res = workshop.removeRail(hit.edge, hit.index);
+          if (res.ok) {
+            sfx.playRemove();
+            setNotice(null);
+            onBuildMutated();
+          }
+        }
+      } else if (sweep.mode === 'erase') {
+        const key =
+          hit.kind === 'deck'
+            ? `d:${hit.col},${hit.row}`
+            : hit.kind === 'rail'
+              ? `r:${hit.edge}:${hit.index}`
+              : `ram:${hit.col}`;
+        if (sweep.visited.has(key)) return;
+        sweep.visited.add(key);
+        let changed = false;
+        if (hit.kind === 'deck' && hit.col !== undefined && hit.row !== undefined) {
+          changed = workshop.removeDeckItem(hit.col, hit.row).ok;
+        } else if (hit.kind === 'rail' && hit.edge && hit.index !== undefined) {
+          changed = workshop.removeRail(hit.edge, hit.index).ok;
+        } else if (hit.kind === 'ram') {
+          changed = workshop.removeRam().ok;
+        }
+        if (changed) {
+          sfx.playRemove();
+          setSelected(null);
+          onBuildMutated();
+        }
+      }
+      return;
+    }
+
+    // 2. Active or Pending Direct Drag-to-Swap
+    const pending = pendingDragRef.current;
+    if (pending && pending.pointerId === e.pointerId) {
+      const dist = Math.hypot(e.clientX - pending.startX, e.clientY - pending.startY);
+      if (!dragRef.current && dist >= 8) {
+        dragRef.current = {
+          fromCol: pending.fromCol,
+          fromRow: pending.fromRow,
+          type: pending.type,
+          clientX: e.clientX,
+          clientY: e.clientY
+        };
+      }
+      if (dragRef.current) {
+        const hit = renderer.screenToHitTarget(e.clientX, e.clientY, 'swordsman');
+        dragRef.current = {
+          ...dragRef.current,
+          clientX: e.clientX,
+          clientY: e.clientY,
+          targetCol: hit?.zone === 'player' && hit.kind === 'deck' ? hit.col : undefined,
+          targetRow: hit?.zone === 'player' && hit.kind === 'deck' ? hit.row : undefined
+        };
+      }
+      return;
+    }
+
+    // 3. Normal desktop hover preview
+    if (e.pointerType === 'touch') return;
+    hoveredRef.current = renderer.screenToHitTarget(e.clientX, e.clientY, activeTool);
+  };
+
+  const handleCanvasPointerUp = (e: PointerEvent) => {
+    if (sweepRef.current && sweepRef.current.pointerId === e.pointerId) {
+      sweepRef.current = null;
+      return;
+    }
+
+    const pending = pendingDragRef.current;
+    if (pending && pending.pointerId === e.pointerId) {
+      const activeDrag = dragRef.current;
+      pendingDragRef.current = null;
+      dragRef.current = null;
+
+      if (activeDrag) {
+        if (
+          activeDrag.targetCol !== undefined &&
+          activeDrag.targetRow !== undefined &&
+          (activeDrag.targetCol !== activeDrag.fromCol || activeDrag.targetRow !== activeDrag.fromRow)
+        ) {
+          const res = workshop.moveDeckItem(
+            activeDrag.fromCol,
+            activeDrag.fromRow,
+            activeDrag.targetCol,
+            activeDrag.targetRow
+          );
+          if (res.ok) {
+            sfx.playPlace(2);
+            setSelected({ kind: 'deck', zone: 'player', col: activeDrag.targetCol, row: activeDrag.targetRow });
+            setNotice(null);
+            onBuildMutated();
+          } else {
+            sfx.playError();
+          }
+        }
+        return;
+      }
+
+      // Short tap without dragging -> run standard tap action (place/replace/select)
+      const renderer = rendererRef.current;
+      if (renderer) {
+        const hit = renderer.screenToHitTarget(e.clientX, e.clientY, activeTool);
+        if (hit) applyTapAction(hit);
+      }
+    }
+  };
+
   // Build selected piece info for inspector ribbon
   const inspected = useMemo(() => {
     if (!selected) return null;
@@ -339,14 +586,21 @@ export function WorkshopScreen({
 
   const coachText = useMemo(() => {
     if (notice) return notice;
+    if (lockedInBuild.length > 0) {
+      const names = lockedInBuild.map((c) => t(`components.${c}.shortName`, { defaultValue: COMPONENTS[c].shortName })).join(', ');
+      return t('workshop.lockedInBuild', {
+        names,
+        defaultValue: `Remove locked items (${names}) or clear earlier stages to unlock them.`
+      });
+    }
     if (!validation.valid && validation.errors[0]) {
       return translateValidationError(validation.errors[0], validation.spent, t);
     }
     if (moveMode) return t('workshop.moveHint');
-    if (inspected) return t(`components.${inspected.type}.uiHint`);
+    if (inspected) return t(`components.${inspected.type}.uiHint`, { defaultValue: COMPONENTS[inspected.type].uiHint });
     if (activeTool === 'erase') return t('workshop.eraseHint');
-    return t(`components.${activeTool}.uiHint`);
-  }, [notice, validation, moveMode, inspected, activeTool, locale]);
+    return t(`components.${activeTool}.uiHint`, { defaultValue: COMPONENTS[activeTool].uiHint });
+  }, [notice, lockedInBuild, validation, moveMode, inspected, activeTool, locale]);
 
   const handleRemoveSelected = () => {
     if (!selected) return;
@@ -403,12 +657,9 @@ export function WorkshopScreen({
           className="ws-canvas"
           id="workshop-canvas"
           onPointerDown={handleCanvasPointerDown}
-          onPointerMove={(e: PointerEvent) => {
-            if (e.pointerType === 'touch') return;
-            const renderer = rendererRef.current;
-            if (!renderer) return;
-            hoveredRef.current = renderer.screenToHitTarget(e.clientX, e.clientY, activeTool);
-          }}
+          onPointerMove={handleCanvasPointerMove}
+          onPointerUp={handleCanvasPointerUp}
+          onPointerCancel={handleCanvasPointerUp}
           onPointerLeave={() => {
             hoveredRef.current = null;
           }}
@@ -456,7 +707,7 @@ export function WorkshopScreen({
             </div>
           </div>
         ) : (
-          <div className={`ws-coach ${!validation.valid ? 'warn' : ''}`} id="ws-coach">
+          <div className={`ws-coach ${!validation.valid || lockedInBuild.length > 0 ? 'warn' : ''}`} id="ws-coach">
             <span className="ws-raft-tag">{activeRaftName}</span>
             <span className="ws-coach-msg">{coachText}</span>
           </div>
@@ -466,21 +717,42 @@ export function WorkshopScreen({
           {WORKSHOP_TOOLS.map((tool) => {
             const spec = COMPONENTS[tool];
             const active = activeTool === tool;
+            const isLocked = !unlockedComponents.has(tool);
+            const unlockStage = isLocked ? getUnlockStageForComponent(tool) : null;
             return (
               <button
                 key={tool}
                 type="button"
-                className={`dock-item ${active ? 'active' : ''}`}
+                className={`dock-item ${active ? 'active' : ''} ${isLocked ? 'locked' : ''}`}
                 id={`tool-${tool}`}
+                aria-disabled={isLocked ? 'true' : undefined}
                 onClick={() => {
+                  if (isLocked) {
+                    sfx.playError();
+                    const label = t(`components.${tool}.name`, { defaultValue: spec.name });
+                    flashNotice(
+                      t('workshop.unlockStageHint', {
+                        stage: unlockStage ?? 1,
+                        name: label,
+                        defaultValue: `Clear Stage #${unlockStage ?? 1} to unlock ${label}!`
+                      })
+                    );
+                    return;
+                  }
                   sfx.playUiClick();
                   setActiveTool(tool);
                   setMoveMode(false);
                   setNotice(null);
                 }}
               >
+                {isLocked && (
+                  <span className="dock-lock-badge" aria-hidden="true">
+                    <IconLock size={10} />
+                    {unlockStage ? `#${unlockStage}` : ''}
+                  </span>
+                )}
                 <MascotIcon type={tool} size={26} team={0} />
-                <span className="dock-label">{t(`components.${tool}.uiLabel`)}</span>
+                <span className="dock-label">{t(`components.${tool}.uiLabel`, { defaultValue: spec.uiLabel })}</span>
                 <span className="dock-cost">{spec.cost === 0 ? t('common.free') : `${spec.cost}g`}</span>
               </button>
             );
@@ -557,6 +829,23 @@ export function WorkshopScreen({
             <button
               type="button"
               className="icon-btn sm"
+              id="ws-btn-clear"
+              aria-label={t('workshop.clearRaft', { defaultValue: 'Clear raft' })}
+              onClick={() => {
+                if (workshop.clearBuild()) {
+                  sfx.playRemove();
+                  setSelected(null);
+                  setMoveMode(false);
+                  setNotice(null);
+                  onBuildMutated();
+                }
+              }}
+            >
+              <IconTrash size={15} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn sm"
               id="ws-btn-dock"
               aria-label={t('workshop.myRafts')}
               onClick={onOpenDock}
@@ -578,7 +867,7 @@ export function WorkshopScreen({
             type="button"
             className="btn btn-primary ws-fight-btn"
             id="ws-btn-fight"
-            disabled={!validation.valid}
+            disabled={!validation.valid || lockedInBuild.length > 0}
             onClick={onStartBattle}
           >
             {t('workshop.sailAndFight')}

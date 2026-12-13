@@ -67,12 +67,21 @@ function sortRails(a: RailItem, b: RailItem): number {
   return a.index - b.index;
 }
 
-// TR1- compact binary layout:
-// [0] simVersion
+// TR1- compact binary layout (simVersion 1, deck types 0..7):
+// [0] simVersion (1)
 // [1] deckCount (0..20)
 // [2] railCount (0..13)
 // [3] ramByte: 0xff if null, else ram.col (0..4)
 // [4 .. 4+deckCount-1] deckByte: (typeIdx 3b << 5) | (col 3b << 2) | (row 2b)
+// [next railCount bytes] railByte: (edgeIdx 2b << 3) | (index 3b)
+// [last] crc8
+//
+// TR2- extended binary layout (simVersion 2, deck types 0..255):
+// [0] simVersion (2)
+// [1] deckCount (0..20)
+// [2] railCount (0..13)
+// [3] ramByte: 0xff if null, else ram.col (0..4)
+// [4 .. 4+deckCount*2-1] 2 bytes per deck item: [typeIdx, (col 3b << 2) | (row 2b)]
 // [next railCount bytes] railByte: (edgeIdx 2b << 3) | (index 3b)
 // [last] crc8
 export function encodeRaftBuild(build: Partial<RaftBuild> | null | undefined): string {
@@ -88,18 +97,45 @@ export function encodeRaftBuild(build: Partial<RaftBuild> | null | undefined): s
     .slice(0, 13);
   const ram = normalizeRamItem(build?.ram);
 
-  const raw = new Uint8Array(5 + deck.length + rails.length);
-  raw[0] = DEFAULT_RULES.simVersion;
+  const needsV2 = deck.some((it) => DECK_UNIT_ORDER.indexOf(it.type) >= 8);
+
+  if (!needsV2) {
+    const raw = new Uint8Array(5 + deck.length + rails.length);
+    raw[0] = DEFAULT_RULES.simVersion;
+    raw[1] = deck.length;
+    raw[2] = rails.length;
+    raw[3] = ram ? ram.col & 0x07 : 0xff;
+
+    let off = 4;
+    for (const it of deck) {
+      const typeIdx = Math.max(0, DECK_UNIT_ORDER.indexOf(it.type)) & 0x07;
+      const col = Math.max(0, Math.min(4, it.col)) & 0x07;
+      const row = Math.max(0, Math.min(3, it.row)) & 0x03;
+      raw[off++] = (typeIdx << 5) | (col << 2) | row;
+    }
+    for (const r of rails) {
+      const edgeIdx = Math.max(0, RAIL_EDGE_ORDER.indexOf(r.edge)) & 0x03;
+      const idx = Math.max(0, Math.min(4, r.index)) & 0x07;
+      raw[off++] = (edgeIdx << 3) | idx;
+    }
+
+    raw[raw.length - 1] = crc8(raw.subarray(0, raw.length - 1));
+    return `TR1-${toBase64Url(raw)}`;
+  }
+
+  const raw = new Uint8Array(5 + deck.length * 2 + rails.length);
+  raw[0] = 2;
   raw[1] = deck.length;
   raw[2] = rails.length;
   raw[3] = ram ? ram.col & 0x07 : 0xff;
 
   let off = 4;
   for (const it of deck) {
-    const typeIdx = Math.max(0, DECK_UNIT_ORDER.indexOf(it.type)) & 0x07;
+    const typeIdx = Math.max(0, DECK_UNIT_ORDER.indexOf(it.type)) & 0xff;
     const col = Math.max(0, Math.min(4, it.col)) & 0x07;
     const row = Math.max(0, Math.min(3, it.row)) & 0x03;
-    raw[off++] = (typeIdx << 5) | (col << 2) | row;
+    raw[off++] = typeIdx;
+    raw[off++] = (col << 2) | row;
   }
   for (const r of rails) {
     const edgeIdx = Math.max(0, RAIL_EDGE_ORDER.indexOf(r.edge)) & 0x03;
@@ -108,26 +144,30 @@ export function encodeRaftBuild(build: Partial<RaftBuild> | null | undefined): s
   }
 
   raw[raw.length - 1] = crc8(raw.subarray(0, raw.length - 1));
-  return `TR1-${toBase64Url(raw)}`;
+  return `TR2-${toBase64Url(raw)}`;
 }
 
 export function decodeRaftBuild(
   code: string
 ): { ok: true; build: RaftBuild; validation: ReturnType<typeof validateRaftBuild> } | { ok: false; error: string } {
   const trimmed = String(code || '').trim();
-  if (!trimmed.startsWith('TR1-')) {
-    return { ok: false, error: 'Raft code must start with "TR1-".' };
+  const isV1 = trimmed.startsWith('TR1-');
+  const isV2 = trimmed.startsWith('TR2-');
+  if (!isV1 && !isV2) {
+    return { ok: false, error: 'Raft code must start with "TR1-" or "TR2-".' };
   }
   const bytes = fromBase64Url(trimmed.slice(4));
   if (!bytes || bytes.length < 5) {
     return { ok: false, error: 'Invalid or corrupted raft code.' };
   }
-  if (bytes[0] !== DEFAULT_RULES.simVersion) {
+  const expectedVer = isV2 ? 2 : DEFAULT_RULES.simVersion;
+  if (bytes[0] !== expectedVer) {
     return { ok: false, error: `Unsupported simulation version: ${bytes[0]}.` };
   }
   const deckCount = bytes[1];
   const railCount = bytes[2];
-  if (bytes.length !== 5 + deckCount + railCount) {
+  const expectedLen = isV2 ? 5 + deckCount * 2 + railCount : 5 + deckCount + railCount;
+  if (bytes.length !== expectedLen) {
     return { ok: false, error: 'Raft code length mismatch.' };
   }
   const expectedCrc = bytes[bytes.length - 1];
@@ -140,11 +180,21 @@ export function decodeRaftBuild(
 
   const deck: DeckItem[] = [];
   let off = 4;
-  for (let i = 0; i < deckCount; i++) {
-    const b = bytes[off++];
-    const type = DECK_UNIT_ORDER[(b >> 5) & 0x07];
-    if (!type) return { ok: false, error: 'Unknown deck unit in raft code.' };
-    deck.push({ type, col: (b >> 2) & 0x07, row: b & 0x03 });
+  if (isV2) {
+    for (let i = 0; i < deckCount; i++) {
+      const typeIdx = bytes[off++];
+      const posByte = bytes[off++];
+      const type = DECK_UNIT_ORDER[typeIdx];
+      if (!type) return { ok: false, error: 'Unknown deck unit in raft code.' };
+      deck.push({ type, col: (posByte >> 2) & 0x07, row: posByte & 0x03 });
+    }
+  } else {
+    for (let i = 0; i < deckCount; i++) {
+      const b = bytes[off++];
+      const type = DECK_UNIT_ORDER[(b >> 5) & 0x07];
+      if (!type) return { ok: false, error: 'Unknown deck unit in raft code.' };
+      deck.push({ type, col: (b >> 2) & 0x07, row: b & 0x03 });
+    }
   }
 
   const rails: RailItem[] = [];
@@ -196,7 +246,7 @@ export function summarizeRaftBuild(build: Partial<RaftBuild> | null | undefined)
   if (build?.ram) counts.ram = 1;
 
   const parts: string[] = [];
-  for (const type of ['ram', 'cannon', 'bomber', 'knight', 'archer', 'shield', 'swordsman', 'barricade', 'rail'] as const) {
+  for (const type of ['ram', 'cannon', 'bomber', 'knight', 'ninja', 'archer', 'shield', 'swordsman', 'barricade', 'rail'] as const) {
     const n = counts[type];
     if (n) parts.push(`${n}× ${COMPONENTS[type].shortName}`);
   }
@@ -238,7 +288,7 @@ function tryExtractUrlParams(text: string): { code: string; name: string } | nul
     try {
       const params = new URLSearchParams(trimmedQs);
       const code = params.get('c') || params.get('code');
-      if (code && /^TR1-[A-Za-z0-9_-]+$/.test(code)) {
+      if (code && /^TR[12]-[A-Za-z0-9_-]+$/.test(code)) {
         return {
           code,
           name: sanitizeRaftName(params.get('n') || params.get('name') || '', "Friend's Raft")
@@ -264,11 +314,11 @@ export function parseRaftShareInput(rawInput: string): ShareParseResult {
     extractedName = fromUrl.name;
   }
   if (!candidateCode) {
-    const m = raw.match(/TR1-[A-Za-z0-9_-]+/);
+    const m = raw.match(/TR[12]-[A-Za-z0-9_-]+/);
     if (m) candidateCode = m[0];
   }
   if (!candidateCode) {
-    return { ok: false, error: 'No Tiny Raft Battle code (TR1-...) found in that message.' };
+    return { ok: false, error: 'No Tiny Raft Battle code (TR1-/TR2-...) found in that message.' };
   }
   if (!extractedName) {
     const q = raw.match(/"([^"\n]{1,26})"/);

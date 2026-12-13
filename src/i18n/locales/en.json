@@ -241,48 +241,55 @@
       "uiLabel": "Cannon",
       "roleTag": "Big Kickback",
       "uiHint": "Huge blast, huge recoil! Put a Rail behind it or it'll launch itself into the ocean."
+    },
+    "ninja": {
+      "name": "Shadow Ninja",
+      "shortName": "Ninja",
+      "uiLabel": "Ninja",
+      "roleTag": "Vaulting Assassin",
+      "uiHint": "Vaults over front walls on clash to ambush backline shooters. Fragile if caught!"
     }
   },
   "presets": {
     "boarding-rush": {
-      "name": "Boarding Rush",
-      "difficulty": "Rush",
-      "tagline": "A front Ram with eager Swordsmen & Knights leaping straight onto your deck!"
+      "name": "Novice Deckhands",
+      "difficulty": "Starter",
+      "tagline": "A scrappy starter crew of Swordsmen and Archers — perfect for learning the ropes!"
     },
     "battering-ram": {
-      "name": "Battering Ram",
-      "difficulty": "Smash",
-      "tagline": "Big crashes backed by Twin Shields, charging Knights, and a sneaky Bomber!"
+      "name": "Shield Wall Vanguard",
+      "difficulty": "Vanguard",
+      "tagline": "Twin Shield Bearers block arrows while Archers rain fire from behind!"
     },
     "artillery-fortress": {
-      "name": "Artillery Fortress",
-      "difficulty": "Firepower",
-      "tagline": "Twin rail-braced Cannons and Archers raining fire across the water!"
+      "name": "Iron Prow Chargers",
+      "difficulty": "Impact",
+      "tagline": "A prow Battering Ram backed by Twin Knights and Shields charging across!"
     },
     "blast-trap": {
-      "name": "Blast Trap",
-      "difficulty": "Knockback",
-      "tagline": "Sneaky wall funnel with Twin Popcorn Bombers ready to launch boarders overboard!"
+      "name": "All-Bomber Frenzy",
+      "difficulty": "Chaos",
+      "tagline": "Pure gunpowder chaos! Four Bombers behind Walls lobbing blasts to launch everyone overboard!"
     },
     "heavy-phalanx": {
-      "name": "Heavy Phalanx",
-      "difficulty": "Tanky",
-      "tagline": "Three chunky Pudding Shields guarding dual Archers and a center Cannon."
+      "name": "Royal Cannon Battery",
+      "difficulty": "Firepower",
+      "tagline": "Twin recoil-braced Cannons and Archers pounding your deck across open water!"
     },
     "corner-citadel": {
-      "name": "Corner Citadel",
-      "difficulty": "Tricky",
-      "tagline": "Cabin hiding in the back-right corner behind tough walls and twin Bombers!"
+      "name": "Shadow Clan Ambush",
+      "difficulty": "Ambush",
+      "tagline": "Three Shadow Ninjas vault over your front wall on clash while Shields & Twin Bombers hold their deck!"
     },
     "storm-raiders": {
-      "name": "Storm Raiders",
-      "difficulty": "Balanced",
-      "tagline": "Ram, Twin Shields, Twin Knights, Sword & Bomber — an all-around crew!"
+      "name": "Siege Juggernaut",
+      "difficulty": "Elite",
+      "tagline": "An armored triple-Shield fortress backed by Twin Bombers, a center Cannon, and a Ram!"
     },
     "admirals-flagship": {
-      "name": "Admiral's Flagship",
+      "name": "Admiral's Armada",
       "difficulty": "Boss",
-      "tagline": "The whole toolbox: Ram, Shield, Knight, Bomber, and a braced Cannon!"
+      "tagline": "The over-budget final boss! Ram, Shields, Knight, Twin Ninjas, Bomber & braced Cannon!"
     }
   }
 }

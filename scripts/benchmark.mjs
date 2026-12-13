@@ -223,6 +223,43 @@ function buildSyntheticFormations() {
       ram: null
     },
     {
+      name: '[Spam] All Ninjas',
+      tag: 'mono',
+      // 7x ninja (700) = 700g
+      deck: [
+        { type: 'ninja', col: 0, row: 0 },
+        { type: 'ninja', col: 1, row: 0 },
+        { type: 'ninja', col: 2, row: 0 },
+        { type: 'ninja', col: 3, row: 0 },
+        { type: 'ninja', col: 4, row: 0 },
+        { type: 'ninja', col: 1, row: 1 },
+        { type: 'ninja', col: 3, row: 1 },
+        { type: 'cabin', col: 2, row: 3 }
+      ],
+      rails: [],
+      ram: null
+    },
+    {
+      name: '[Meta] Shadow Ambush',
+      tag: 'meta',
+      // 3x ninja (300) + 2x shield (180) + 1x knight (110) + 1x swordsman (70) + 2x rail (40) = 700g
+      deck: [
+        { type: 'ninja', col: 0, row: 0 },
+        { type: 'shield', col: 1, row: 0 },
+        { type: 'ninja', col: 2, row: 0 },
+        { type: 'shield', col: 3, row: 0 },
+        { type: 'ninja', col: 4, row: 0 },
+        { type: 'knight', col: 1, row: 1 },
+        { type: 'swordsman', col: 3, row: 1 },
+        { type: 'cabin', col: 2, row: 3 }
+      ],
+      rails: [
+        { edge: 'rear', index: 1 },
+        { edge: 'rear', index: 3 }
+      ],
+      ram: null
+    },
+    {
       name: '[Meta] Wall Turtle + Ram',
       tag: 'meta',
       // 1x ram (70) + 6x barricade (180) + 2x shield (180) + 2x bomber (240) + 1x rail (20) = 690g

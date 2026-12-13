@@ -152,6 +152,14 @@ export class RaftSimulation {
           chargingTimer: 0,
           chargeDirX: 0,
           chargeDirY: forwardY,
+          vaultCd: 0,
+          vaultTimer: 0,
+          vaultDuration: 0.46,
+          vaultStartX: pos.x,
+          vaultStartY: pos.y,
+          vaultTargetX: pos.x,
+          vaultTargetY: pos.y,
+          landRecovery: 0,
           state: 'active',
           fallTimer: 0,
           hitFlash: 0,
@@ -277,9 +285,40 @@ export class RaftSimulation {
       }
     }
 
-    // 2. Inertial collision jolt to all active soldiers standing on a raft
+    // 2. Shadow Ninja collision vault: convert collision inertia into an acrobatic leap over front walls!
     for (const s of this.soldiers) {
-      if (s.state !== 'active' || s.supportRaft === null) continue;
+      if (s.state !== 'active' || s.type !== 'ninja' || s.supportRaft !== s.team) continue;
+      if (s.vaultCd > 0 || s.vaultTimer > 0) continue;
+      const spec = COMPONENTS.ninja;
+      const forwardY = s.team === 0 ? -1 : 1;
+      const enemyTeam: Team = s.team === 0 ? 1 : 0;
+      const enemyRaft = this.rafts[enemyTeam];
+      const dist = spec.vaultDistance ?? 2.25;
+      const rawTargetY = s.y + forwardY * dist;
+      // Keep landing safely inside the rival deck (never vaulting past stern or straight behind Row-3 Cabin)
+      const clampedY =
+        enemyTeam === 1
+          ? clamp(rawTargetY, enemyRaft.sternY + 0.95, this.rules.contactY - 0.35)
+          : clamp(rawTargetY, this.rules.contactY + 0.35, enemyRaft.sternY - 0.95);
+      const clampedX = clamp(s.x, this.rules.deckLeft + 0.35, this.rules.deckRight - 0.35);
+
+      s.vaultDuration = 0.46;
+      s.vaultTimer = 0.46;
+      s.vaultCd = 5.0;
+      s.vaultStartX = s.x;
+      s.vaultStartY = s.y;
+      s.vaultTargetX = clampedX;
+      s.vaultTargetY = clampedY;
+      s.vx = 0;
+      s.vy = 0;
+      s.facingX = 0;
+      s.facingY = forwardY;
+      this._emit({ type: 'ninja_vault', team: s.team, x: s.x, y: s.y });
+    }
+
+    // 3. Inertial collision jolt to all grounded active soldiers standing on a raft
+    for (const s of this.soldiers) {
+      if (s.state !== 'active' || s.supportRaft === null || s.vaultTimer > 0) continue;
       // Raft stops suddenly while moving toward contactY -> inertia jolts passengers toward contactY!
       const joltDir = s.supportRaft === 0 ? -1 : 1;
       const mag = this.rules.collisionJolt / s.mass;
@@ -315,7 +354,7 @@ export class RaftSimulation {
     const cands: Cand[] = [];
 
     for (const e of this.soldiers) {
-      if (e.state !== 'active' || e.team !== enemyTeam) continue;
+      if (e.state !== 'active' || e.team !== enemyTeam || e.vaultTimer > 0) continue;
       const dist = hypot(e.x - attacker.x, e.y - attacker.y);
       if (dist > maxRange) continue;
       // Melee units prioritize enemies on their own raft or during contact; during separation ignore unreachable enemies across water
@@ -453,12 +492,28 @@ export class RaftSimulation {
       }
       if (s.state !== 'active') continue;
 
+      if (s.vaultTimer > 0) {
+        s.vaultTimer = Math.max(0, s.vaultTimer - dt);
+        const u = s.vaultDuration > 0 ? 1 - s.vaultTimer / s.vaultDuration : 1;
+        s.x = s.vaultStartX + (s.vaultTargetX - s.vaultStartX) * u;
+        s.y = s.vaultStartY + (s.vaultTargetY - s.vaultStartY) * u;
+        s.vx = 0;
+        s.vy = 0;
+        if (s.vaultTimer === 0) {
+          s.landRecovery = 0.18;
+          s.supportRaft = s.y > this.rules.contactY ? 0 : s.y < this.rules.contactY ? 1 : s.team;
+        }
+        continue;
+      }
+
       if (s.supportRaft === 0) s.y += dy0;
       else if (s.supportRaft === 1) s.y += dy1;
 
       if (s.atkCd > 0) s.atkCd = Math.max(0, s.atkCd - dt);
       if (s.chargeCd > 0) s.chargeCd = Math.max(0, s.chargeCd - dt);
       if (s.chargingTimer > 0) s.chargingTimer = Math.max(0, s.chargingTimer - dt);
+      if (s.vaultCd > 0) s.vaultCd = Math.max(0, s.vaultCd - dt);
+      if (s.landRecovery > 0) s.landRecovery = Math.max(0, s.landRecovery - dt);
     }
 
     // Accumulators for simultaneous symmetric resolution
@@ -477,7 +532,7 @@ export class RaftSimulation {
     // On contact -> retreat transition, cleanly assign anyone straddling contactY to their center's raft
     if (prevPhase === 'contact' && this.phase === 'retreat') {
       for (const s of this.soldiers) {
-        if (s.state !== 'active') continue;
+        if (s.state !== 'active' || s.vaultTimer > 0) continue;
         const assigned: Team =
           s.y > this.rules.contactY ? 0 : s.y < this.rules.contactY ? 1 : s.team;
         s.supportRaft = assigned;
@@ -493,7 +548,7 @@ export class RaftSimulation {
     // 2. Soldier Steering & Combat Actions (simultaneous read)
     const spawnedProjectiles: SimProjectile[] = [];
     for (const s of this.soldiers) {
-      if (s.state !== 'active') continue;
+      if (s.state !== 'active' || s.vaultTimer > 0 || s.landRecovery > 0) continue;
       const spec = COMPONENTS[s.type];
       const isRanged = spec.category === 'ranged';
       const target = this._chooseBestTarget(s, isRanged);
@@ -787,7 +842,7 @@ export class RaftSimulation {
       // Check collision with enemy soldiers first
       let hitSomething = false;
       for (const s of this.soldiers) {
-        if (s.state !== 'active' || s.team !== enemyTeam) continue;
+        if (s.state !== 'active' || s.team !== enemyTeam || s.vaultTimer > 0) continue;
         const d = hypot(s.x - p.x, s.y - p.y);
         if (d <= s.radius + p.radius) {
           hitSomething = true;
@@ -844,7 +899,7 @@ export class RaftSimulation {
     // 4. Apply accumulated velocity impulses & integrate soldier positions
     const damp = Math.exp(-3.4 * dt);
     for (const s of this.soldiers) {
-      if (s.state !== 'active') continue;
+      if (s.state !== 'active' || s.vaultTimer > 0) continue;
       s.vx = (s.vx + (impulseX.get(s.id) || 0)) * damp;
       s.vy = (s.vy + (impulseY.get(s.id) || 0)) * damp;
       // Clamp extreme velocities for stability
@@ -864,7 +919,7 @@ export class RaftSimulation {
     }
 
     // 5. Pairwise Soldier-Soldier Momentum Transfer & Circle Separation (symmetric accumulators!)
-    const activeSoldiers = this.soldiers.filter((s) => s.state === 'active');
+    const activeSoldiers = this.soldiers.filter((s) => s.state === 'active' && s.vaultTimer <= 0);
     const corrX = new Map<number, number>();
     const corrY = new Map<number, number>();
     const colDvX = new Map<number, number>();
@@ -1129,7 +1184,7 @@ export class RaftSimulation {
     const rad = p.splashRadius;
 
     for (const s of this.soldiers) {
-      if (s.state !== 'active') continue;
+      if (s.state !== 'active' || s.vaultTimer > 0) continue;
       const dx = s.x - p.x;
       const dy = s.y - p.y;
       const dist = hypot(dx, dy);
@@ -1178,7 +1233,7 @@ export class RaftSimulation {
     const rad = p.splashRadius;
     if (rad <= 0) return;
     for (const s of this.soldiers) {
-      if (s.state !== 'active' || s.team !== enemyTeam || s.id === directSoldierId) continue;
+      if (s.state !== 'active' || s.team !== enemyTeam || s.id === directSoldierId || s.vaultTimer > 0) continue;
       const dx = s.x - p.x;
       const dy = s.y - p.y;
       const dist = hypot(dx, dy);

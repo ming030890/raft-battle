@@ -3,10 +3,16 @@
 export class SoundManager {
   muted: boolean;
   private ctx: AudioContext | null = null;
+  private lastSplashTs = 0;
+  private splashCombo = 0;
+  private lastBreakTs = 0;
+  private breakCombo = 0;
 
   constructor(muted = false) {
     this.muted = Boolean(muted);
   }
+
+  private static readonly PENTATONIC = [1, 9 / 8, 5 / 4, 3 / 2, 5 / 3, 2];
 
   private ensureCtx(): AudioContext | null {
     if (this.muted || typeof window === 'undefined') return null;
@@ -86,8 +92,9 @@ export class SoundManager {
     this.tone(540, 680, 0.055, 'triangle', 0.05);
   }
 
-  playPlace(): void {
-    this.tone(420, 660, 0.08, 'triangle', 0.065);
+  playPlace(step = 0): void {
+    const mult = SoundManager.PENTATONIC[Math.max(0, step) % SoundManager.PENTATONIC.length];
+    this.tone(420 * mult, 660 * mult, 0.08, 'triangle', 0.065);
   }
 
   playRemove(): void {
@@ -99,9 +106,17 @@ export class SoundManager {
   }
 
   playFightStart(): void {
+    this.splashCombo = 0;
+    this.breakCombo = 0;
     this.tone(392, 392, 0.09, 'triangle', 0.07, 0);
     this.tone(523, 523, 0.09, 'triangle', 0.07, 0.09);
     this.tone(659, 784, 0.2, 'triangle', 0.08, 0.18);
+  }
+
+  playApproachDrum(): void {
+    // Soft medieval war-drum double tap heralding imminent clash
+    this.tone(110, 72, 0.09, 'triangle', 0.065, 0);
+    this.tone(128, 78, 0.11, 'triangle', 0.075, 0.11);
   }
 
   playRaftCollision(ramHit = false): void {
@@ -110,8 +125,14 @@ export class SoundManager {
   }
 
   playSplash(): void {
-    this.noise(0.24, 0.09, 1300);
-    this.tone(520, 190, 0.16, 'sine', 0.05, 0.03);
+    const now = performance.now();
+    this.splashCombo = now - this.lastSplashTs < 1500 ? Math.min(5, this.splashCombo + 1) : 0;
+    this.lastSplashTs = now;
+    const mult = SoundManager.PENTATONIC[this.splashCombo];
+    // Playful descending cartoon whistle into a bright pentatonic water splash
+    this.tone(760 * mult, 240 * mult, 0.14, 'sine', 0.045, 0);
+    this.noise(0.24, 0.09, 1200 + this.splashCombo * 140, 0.04);
+    this.tone(480 * mult, 210 * mult, 0.16, 'triangle', 0.048, 0.05);
   }
 
   playRailHit(): void {
@@ -119,8 +140,12 @@ export class SoundManager {
   }
 
   playRailBreak(): void {
-    this.noise(0.14, 0.075, 950);
-    this.tone(220, 95, 0.13, 'sawtooth', 0.05);
+    const now = performance.now();
+    this.breakCombo = now - this.lastBreakTs < 1500 ? Math.min(4, this.breakCombo + 1) : 0;
+    this.lastBreakTs = now;
+    const mult = SoundManager.PENTATONIC[this.breakCombo];
+    this.noise(0.15, 0.08, 950 + this.breakCombo * 120);
+    this.tone(220 * mult, 95 * mult, 0.13, 'sawtooth', 0.052);
   }
 
   playMelee(): void {
@@ -128,7 +153,15 @@ export class SoundManager {
   }
 
   playCharge(): void {
-    this.tone(330, 620, 0.12, 'sawtooth', 0.055);
+    // Tiny medieval battle-horn fifth toot
+    this.tone(330, 330, 0.06, 'sawtooth', 0.042, 0);
+    this.tone(495, 587, 0.13, 'sawtooth', 0.052, 0.05);
+  }
+
+  playNinjaVault(): void {
+    // Crisp shinobi cloth/wind whoosh + light kunai flick
+    this.noise(0.15, 0.06, 1750, 0);
+    this.tone(460, 880, 0.11, 'sine', 0.042, 0.02);
   }
 
   playArrow(): void {
@@ -136,7 +169,9 @@ export class SoundManager {
   }
 
   playShieldBlock(): void {
-    this.tone(620, 410, 0.08, 'triangle', 0.05);
+    // Hollow wooden shield bonk
+    this.tone(310, 175, 0.075, 'triangle', 0.068, 0);
+    this.noise(0.045, 0.05, 1100, 0);
   }
 
   playBomb(): void {

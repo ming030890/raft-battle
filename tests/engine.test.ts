@@ -32,14 +32,13 @@ function simpleRaft(
   };
 }
 
-test('All 8 rival raft presets validate at exact 700g budget with open boarding routes', () => {
+test('All 8 rival raft presets validate with open boarding routes and progressive unlock rewards', () => {
   assert.equal(PRESETS.length, 8);
   for (let i = 0; i < PRESETS.length; i++) {
     const p = PRESETS[i];
     assert.equal(p.stage, i + 1);
-    const val = validateRaftBuild(p);
+    const val = validateRaftBuild(p, DEFAULT_RULES, { ignoreBudget: Boolean(p.allowOverBudget) });
     assert.equal(val.valid, true, `Preset "${p.name}" failed: ${val.errors.map((e) => e.message).join('; ')}`);
-    assert.equal(val.spent, BUDGET, `Preset "${p.name}" spent ${val.spent} !== ${BUDGET}`);
     assert.ok(val.openProwCount >= 1);
     assert.equal(getPresetByIdOrStage(p.stage), p);
     assert.equal(getPresetByIdOrStage(p.id), p);
@@ -97,20 +96,36 @@ test('Validation enforces Cabin, budget, no overlap, side/rear Rails, max 1 Ram,
   );
 });
 
-test('TR1 build codes round-trip, detect tamper CRC, mirror horizontally, and parse share links', () => {
-  const code = encodeRaftBuild(PRESETS[5]); // Corner Citadel with off-center cabin, rails, barricades
+test('TR1 and TR2 build codes round-trip, detect tamper CRC, mirror horizontally, and parse share links', () => {
+  // Classic build without ninja uses compact TR1- code
+  const code = encodeRaftBuild(PRESETS[2]);
   assert.equal(code.startsWith('TR1-'), true);
 
   const decoded = decodeRaftBuild(code);
   assert.equal(decoded.ok, true);
   if (!decoded.ok) throw new Error('Expected valid decode');
   assert.equal(decoded.validation.valid, true);
-  assert.equal(decoded.validation.spent, BUDGET);
   assert.equal(encodeRaftBuild(decoded.build), code);
 
-  // Tamper checksum
+  // Build with Shadow Ninja uses extended TR2- code and round-trips cleanly
+  const ninjaBuild = simpleRaft([
+    { type: 'ninja', col: 1, row: 0 },
+    { type: 'ninja', col: 3, row: 0 },
+    { type: 'shield', col: 2, row: 0 }
+  ]);
+  const codeV2 = encodeRaftBuild(ninjaBuild);
+  assert.equal(codeV2.startsWith('TR2-'), true);
+  const decodedV2 = decodeRaftBuild(codeV2);
+  assert.equal(decodedV2.ok, true);
+  if (!decodedV2.ok) throw new Error('Expected valid TR2 decode');
+  assert.equal(decodedV2.validation.valid, true);
+  assert.equal(encodeRaftBuild(decodedV2.build), codeV2);
+
+  // Tamper checksum on both TR1 and TR2
   const bad = code.slice(0, -1) + (code.endsWith('A') ? 'B' : 'A');
   assert.equal(decodeRaftBuild(bad).ok, false);
+  const badV2 = codeV2.slice(0, -1) + (codeV2.endsWith('A') ? 'B' : 'A');
+  assert.equal(decodeRaftBuild(badV2).ok, false);
 
   // Mirror horizontal flips col, rail left<->right, rear col, and ram col
   const flipped = mirrorRaftHorizontal(
@@ -131,10 +146,10 @@ test('TR1 build codes round-trip, detect tamper CRC, mirror horizontally, and pa
   assert.equal(parsed.ok, true);
   if (parsed.ok) {
     assert.equal(parsed.build.name, 'Sea Dog');
-    assert.equal(parsed.summary.spent, BUDGET);
+    assert.ok(parsed.summary.spent > 0 && parsed.summary.spent <= BUDGET);
   }
   assert.equal(parseRaftShareInput(formatRaftChallenge(PRESETS[0])).ok, true);
-  assert.ok(summarizeRaftBuild(PRESETS[0]).summaryText.includes('Ram'));
+  assert.ok(summarizeRaftBuild(PRESETS[2]).summaryText.includes('Ram'));
 });
 
 test('Determinism and 100% identical mirrored draw rate across all 8 presets', () => {
@@ -303,4 +318,55 @@ test('i18next covers all 6 requested locales with concise number-free soldier de
   assert.equal(resolveLocale('fr-FR'), 'en');
   assert.equal(resolveLocale(['fr-FR', 'zh-TW', 'en-US']), 'zh-TW');
   assert.equal(resolveLocale(['es-ES', 'ko-KR']), 'ko');
+});
+
+test('Shadow Ninja vaults over front Barricades on collision, stage unlocks progress cleanly, and clearBuild resets with Undo', async () => {
+  const { getUnlockedComponents } = await import('../src/engine/presets.ts');
+  const { WorkshopState } = await import('../src/ui/workshopState.ts');
+
+  // 1. Shadow Ninja vaults over enemy row-0 barricade onto enemy raft
+  const ninjaTeam = simpleRaft([{ type: 'ninja', col: 2, row: 0 }]);
+  const wallTeam = simpleRaft([
+    { type: 'barricade', col: 2, row: 0 },
+    { type: 'archer', col: 2, row: 2 }
+  ]);
+  const sim = new RaftSimulation(ninjaTeam, wallTeam, { recordVisuals: true });
+  let sawVaultEvent = false;
+  for (let i = 0; i < 240 && sim.status === 'running'; i++) {
+    const snap = sim.step();
+    if (snap.events.some((e) => e.type === 'ninja_vault')) sawVaultEvent = true;
+  }
+  assert.equal(sawVaultEvent, true, 'Expected Shadow Ninja to emit ninja_vault on collision');
+  const ninja = sim.soldiers.find((s) => s.team === 0 && s.type === 'ninja');
+  assert.ok(ninja, 'Expected ninja soldier');
+  assert.equal(ninja.supportRaft, 1, 'Expected Shadow Ninja to land behind enemy frontline on enemy raft');
+
+  // 2. Stage-by-stage unlock progression
+  const starter = getUnlockedComponents(new Set());
+  assert.equal(starter.has('swordsman'), true);
+  assert.equal(starter.has('archer'), true);
+  assert.equal(starter.has('shield'), false);
+  assert.equal(starter.has('ninja'), false);
+
+  const afterStage1 = getUnlockedComponents(new Set([PRESETS[0].id]));
+  assert.equal(afterStage1.has('shield'), true);
+  assert.equal(afterStage1.has('ram'), false);
+
+  const afterAll6 = getUnlockedComponents(new Set(PRESETS.slice(0, 6).map((p) => p.id)));
+  assert.equal(afterAll6.has('shield'), true);
+  assert.equal(afterAll6.has('ram'), true);
+  assert.equal(afterAll6.has('knight'), true);
+  assert.equal(afterAll6.has('bomber'), true);
+  assert.equal(afterAll6.has('cannon'), true);
+  assert.equal(afterAll6.has('ninja'), true);
+
+  // 3. WorkshopState.clearBuild keeps Cabin and supports Undo
+  const ws = new WorkshopState(DEFAULT_PLAYER_RAFT);
+  assert.equal(ws.clearBuild(), true);
+  assert.equal(ws.build.deck.length, 1);
+  assert.equal(ws.build.deck[0].type, 'cabin');
+  assert.equal(ws.build.rails.length, 0);
+  assert.equal(ws.build.ram, null);
+  assert.equal(ws.undo(), true);
+  assert.equal(ws.build.deck.length, DEFAULT_PLAYER_RAFT.deck.length);
 });

@@ -1,6 +1,6 @@
 import { COMPONENTS, DEFAULT_RULES, isDeckUnitType } from '../config/rules.ts';
 import { OCEAN_THEME } from '../config/themes.ts';
-import type { RaftBuild, RailEdge, ToolType } from '../engine/types.ts';
+import type { DeckUnitType, RaftBuild, RailEdge, ToolType } from '../engine/types.ts';
 import {
   drawBarricade,
   drawCabin,
@@ -26,12 +26,23 @@ export interface WorkshopHitTarget {
   index?: number;
 }
 
+export interface WorkshopDragState {
+  fromCol: number;
+  fromRow: number;
+  type: DeckUnitType;
+  clientX: number;
+  clientY: number;
+  targetCol?: number;
+  targetRow?: number;
+}
+
 export interface WorkshopRenderState {
   playerBuild: RaftBuild;
   enemyBuild: RaftBuild;
   activeTool: ToolType;
   selected: WorkshopSelection;
   hovered?: WorkshopHitTarget | null;
+  drag?: WorkshopDragState | null;
   moveMode: boolean;
   openProwCount: number;
   time: number;
@@ -278,6 +289,16 @@ export class WorkshopRenderer {
       ctx.restore();
     }
 
+    // Detect if a Ram column is currently telegraphed (player ram selected/hovered, or activeTool === 'ram')
+    let ramTelegraphCol: number | null = null;
+    if (state.selected?.kind === 'ram') {
+      ramTelegraphCol = state.selected.col;
+    } else if (state.activeTool === 'ram' && state.hovered?.kind === 'ram' && state.hovered.col !== undefined) {
+      ramTelegraphCol = state.hovered.col;
+    } else if (state.activeTool === 'ram' && state.playerBuild.ram) {
+      ramTelegraphCol = state.playerBuild.ram.col;
+    }
+
     // 6. Draw Enemy Ram, Rails, and Deck Units (team 1, prow at bottom of enemy deck)
     if (state.enemyBuild.ram) {
       drawRamProw(
@@ -293,7 +314,9 @@ export class WorkshopRenderer {
       this.drawRaftRail(r.edge, r.index, 1);
     }
     for (const item of state.enemyBuild.deck) {
-      const cx = this.deckLeft + (item.col + 0.5) * c;
+      const inRamLane = ramTelegraphCol !== null && item.col === ramTelegraphCol && item.row <= 1;
+      const jitterX = inRamLane ? Math.sin(t * 36) * 1.8 : 0;
+      const cx = this.deckLeft + (item.col + 0.5) * c + jitterX;
       const cy = this.enemyTop + (rows - 1 - item.row + 0.5) * c;
       if (item.type === 'cabin') {
         drawCabin(ctx, 1, cx, cy, c * 0.9, 1, t);
@@ -301,10 +324,25 @@ export class WorkshopRenderer {
         drawBarricade(ctx, 1, cx, cy, c * 0.86, 1);
       } else {
         drawSoldierMascot(ctx, item.type, 1, cx, cy, c * 0.86, {
-          mood: 'idle',
+          mood: inRamLane ? 'panic' : 'idle',
           time: t,
           facingY: 1
         });
+      }
+      if (inRamLane && item.type !== 'barricade' && item.type !== 'cabin') {
+        // Cute cartoon sweat drop for threatened rival chibi!
+        const dropY = cy - c * 0.34 + ((t * 18) % 6);
+        ctx.save();
+        ctx.fillStyle = '#7dd3fc';
+        ctx.strokeStyle = OCEAN_THEME.outline;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(cx + c * 0.28, dropY - 4);
+        ctx.quadraticCurveTo(cx + c * 0.34, dropY + 2, cx + c * 0.28, dropY + 4);
+        ctx.quadraticCurveTo(cx + c * 0.22, dropY + 2, cx + c * 0.28, dropY - 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
@@ -323,8 +361,12 @@ export class WorkshopRenderer {
       this.drawRaftRail(r.edge, r.index, 0);
     }
     for (const item of state.playerBuild.deck) {
+      const isDraggedSrc =
+        state.drag && state.drag.fromCol === item.col && state.drag.fromRow === item.row;
       const cx = this.deckLeft + (item.col + 0.5) * c;
       const cy = this.playerTop + (item.row + 0.5) * c;
+      ctx.save();
+      if (isDraggedSrc) ctx.globalAlpha = 0.28;
       if (item.type === 'cabin') {
         drawCabin(ctx, 0, cx, cy, c * 0.9, 1, t);
       } else if (item.type === 'barricade') {
@@ -336,10 +378,130 @@ export class WorkshopRenderer {
           facingY: -1
         });
       }
+      ctx.restore();
+    }
+
+    // 7b. Context-Sensitive First-Impact Telegraphs!
+    // (a) Ram golden impact lane across collision channel
+    if (ramTelegraphCol !== null) {
+      const laneX = this.deckLeft + (ramTelegraphCol + 0.5) * c;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 214, 70, 0.9)';
+      ctx.fillStyle = 'rgba(255, 214, 70, 0.16)';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([6, 4]);
+      ctx.lineDashOffset = -t * 28;
+      roundRectPath(
+        ctx,
+        this.deckLeft + ramTelegraphCol * c + 3,
+        this.enemyTop + (rows - 2) * c,
+        c - 6,
+        this.playerTop - (this.enemyTop + (rows - 2) * c),
+        8
+      );
+      ctx.fill();
+      ctx.stroke();
+      // Arrowhead pointing into rival prow
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#ffd646';
+      ctx.beginPath();
+      ctx.moveTo(laneX, this.enemyTop + deckH - 8);
+      ctx.lineTo(laneX - 7, this.enemyTop + deckH + 5);
+      ctx.lineTo(laneX + 7, this.enemyTop + deckH + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // (b) Exposed rim wave-chevrons when Rail tool is active (shows unrailed units near deck edges)
+    if (state.activeTool === 'rail') {
+      const pulse = 0.45 + 0.55 * Math.sin(t * 5.5);
+      ctx.save();
+      ctx.strokeStyle = `rgba(125, 211, 252, ${0.45 + pulse * 0.45})`;
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      for (const item of state.playerBuild.deck) {
+        if (item.type === 'cabin' || item.type === 'barricade') continue;
+        if (item.col === 0 && !railSet.has(`left:${item.row}`)) {
+          const cy = this.playerTop + (item.row + 0.5) * c;
+          const x0 = this.deckLeft - 14 - pulse * 2;
+          ctx.beginPath();
+          ctx.moveTo(x0 + 4, cy - 5);
+          ctx.lineTo(x0, cy);
+          ctx.lineTo(x0 + 4, cy + 5);
+          ctx.stroke();
+        }
+        if (item.col === cols - 1 && !railSet.has(`right:${item.row}`)) {
+          const cy = this.playerTop + (item.row + 0.5) * c;
+          const x0 = this.deckLeft + deckW + 14 + pulse * 2;
+          ctx.beginPath();
+          ctx.moveTo(x0 - 4, cy - 5);
+          ctx.lineTo(x0, cy);
+          ctx.lineTo(x0 - 4, cy + 5);
+          ctx.stroke();
+        }
+        if (item.row >= rows - 2 && !railSet.has(`rear:${item.col}`)) {
+          const cx = this.deckLeft + (item.col + 0.5) * c;
+          const y0 = this.playerTop + deckH + 14 + pulse * 2;
+          ctx.beginPath();
+          ctx.moveTo(cx - 5, y0 - 4);
+          ctx.lineTo(cx, y0);
+          ctx.lineTo(cx + 5, y0 - 4);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
+    // (c) Ninja vault arc telegraph (when hovering/selecting a Ninja or placing Ninja)
+    let ninjaPreview: { col: number; row: number; zone: 'player' | 'enemy' } | null = null;
+    if (state.selected?.kind === 'deck') {
+      const sel = state.selected;
+      const b = sel.zone === 'player' ? state.playerBuild : state.enemyBuild;
+      const u = b.deck.find((d) => d.col === sel.col && d.row === sel.row);
+      if (u?.type === 'ninja') ninjaPreview = { col: u.col, row: u.row, zone: sel.zone };
+    } else if (
+      state.activeTool === 'ninja' &&
+      state.hovered?.kind === 'deck' &&
+      state.hovered.zone === 'player' &&
+      state.hovered.col !== undefined &&
+      state.hovered.row !== undefined
+    ) {
+      ninjaPreview = { col: state.hovered.col, row: state.hovered.row, zone: 'player' };
+    }
+    if (ninjaPreview) {
+      const vx = this.deckLeft + (ninjaPreview.col + 0.5) * c;
+      const startY =
+        ninjaPreview.zone === 'player'
+          ? this.playerTop + (ninjaPreview.row + 0.5) * c
+          : this.enemyTop + (rows - 1 - ninjaPreview.row + 0.5) * c;
+      const vaultDist = COMPONENTS.ninja.vaultDistance ?? 2.35;
+      // Landing row on opposing raft when prows are in contact (gap = 0)
+      const landingLocalRow = Math.max(0.35, Math.min(rows - 0.95, vaultDist - (ninjaPreview.row + 0.5)));
+      const endY =
+        ninjaPreview.zone === 'player'
+          ? this.enemyTop + (rows - 1 - landingLocalRow + 0.5) * c
+          : this.playerTop + (landingLocalRow + 0.5) * c;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.9)';
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([5, 4]);
+      ctx.lineDashOffset = -t * 24;
+      ctx.beginPath();
+      ctx.moveTo(vx, startY);
+      ctx.quadraticCurveTo(vx + c * 0.45, (startY + endY) * 0.5, vx, endY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(167, 139, 250, 0.25)';
+      ctx.beginPath();
+      ctx.arc(vx, endY, c * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
     }
 
     // 8. Hover ghost placement preview (tactile feedback for pointer devices)
-    if (state.hovered && state.hovered.zone === 'player' && !state.moveMode) {
+    if (state.hovered && state.hovered.zone === 'player' && !state.moveMode && !state.drag) {
       const h = state.hovered;
       ctx.save();
       if (
@@ -390,7 +552,53 @@ export class WorkshopRenderer {
       ctx.restore();
     }
 
-    // 9. Pulsing selection ring + ranged unit reach preview
+    // 8b. Drag-and-Swap floating ghost + target tile highlight
+    if (state.drag) {
+      const rect = this.canvas.getBoundingClientRect();
+      const gx = state.drag.clientX - rect.left;
+      const gy = state.drag.clientY - rect.top;
+      ctx.save();
+      if (state.drag.targetCol !== undefined && state.drag.targetRow !== undefined) {
+        const isSwap = state.playerBuild.deck.some(
+          (d) =>
+            d.col === state.drag!.targetCol &&
+            d.row === state.drag!.targetRow &&
+            !(d.col === state.drag!.fromCol && d.row === state.drag!.fromRow)
+        );
+        ctx.fillStyle = isSwap ? 'rgba(251, 191, 36, 0.34)' : 'rgba(52, 211, 153, 0.32)';
+        ctx.strokeStyle = isSwap ? '#f59e0b' : '#10b981';
+        ctx.lineWidth = 2.5;
+        roundRectPath(
+          ctx,
+          this.deckLeft + state.drag.targetCol * c + 2,
+          this.playerTop + state.drag.targetRow * c + 2,
+          c - 4,
+          c - 4,
+          8
+        );
+        ctx.fill();
+        ctx.stroke();
+      }
+      // Soft lifted shadow + floating piece
+      ctx.fillStyle = 'rgba(30, 20, 14, 0.25)';
+      ctx.beginPath();
+      ctx.ellipse(gx, gy + c * 0.24, c * 0.3, c * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (state.drag.type === 'cabin') {
+        drawCabin(ctx, 0, gx, gy - 6, c * 0.98, 1, t);
+      } else if (state.drag.type === 'barricade') {
+        drawBarricade(ctx, 0, gx, gy - 6, c * 0.94, 1);
+      } else {
+        drawSoldierMascot(ctx, state.drag.type, 0, gx, gy - 6, c * 0.94, {
+          mood: 'attack',
+          time: t,
+          facingY: -1
+        });
+      }
+      ctx.restore();
+    }
+
+    // 9. Pulsing selection ring + ranged unit reach & knockback push preview
     if (state.selected) {
       const pulse = 0.5 + 0.5 * Math.sin(t * 6.5);
       ctx.save();
@@ -405,7 +613,7 @@ export class WorkshopRenderer {
             ? this.playerTop + selRow * c + 2
             : this.enemyTop + (rows - 1 - selRow) * c + 2;
 
-        // Subtle range preview ring for ranged units (archer, bomber, cannon)
+        // Subtle range preview ring + directional knockback push arrow for ranged units
         const build = state.selected.zone === 'player' ? state.playerBuild : state.enemyBuild;
         const unit = build.deck.find((d) => d.col === selCol && d.row === selRow);
         if (unit && COMPONENTS[unit.type].category === 'ranged') {
@@ -423,6 +631,26 @@ export class WorkshopRenderer {
           ctx.arc(cx, cy, rangeR, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
+
+          // Directional knockback push arrow for Cannon & Bomber
+          if (unit.type === 'cannon' || unit.type === 'bomber') {
+            const dir = state.selected.zone === 'player' ? -1 : 1;
+            const arrowY = state.selected.zone === 'player' ? this.enemyTop + deckH * 0.55 : this.playerTop + deckH * 0.45;
+            ctx.setLineDash([]);
+            ctx.strokeStyle = unit.type === 'cannon' ? 'rgba(249, 115, 22, 0.85)' : 'rgba(251, 146, 60, 0.85)';
+            ctx.lineWidth = 2.6;
+            ctx.beginPath();
+            ctx.moveTo(cx, arrowY);
+            ctx.lineTo(cx, arrowY + dir * c * 0.72);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(cx, arrowY + dir * c * 0.82);
+            ctx.lineTo(cx - 5, arrowY + dir * c * 0.62);
+            ctx.lineTo(cx + 5, arrowY + dir * c * 0.62);
+            ctx.closePath();
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.fill();
+          }
           ctx.restore();
         }
 

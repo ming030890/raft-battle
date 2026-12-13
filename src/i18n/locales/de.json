@@ -241,6 +241,13 @@
       "uiLabel": "Kanone",
       "roleTag": "Mega-Rückstoß",
       "uiHint": "Riesen-Wumms, Riesen-Rückstoß! Stell eine Reling dahinter, sonst fliegt sie selbst baden."
+    },
+    "ninja": {
+      "name": "Schatten-Ninja",
+      "shortName": "Ninja",
+      "uiLabel": "Ninja",
+      "roleTag": "Sprung-Assassine",
+      "uiHint": "Springt beim Aufprall über Frontwände in den Rücken der Gegner — agil, aber fragil!"
     }
   },
   "presets": {

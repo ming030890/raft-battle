@@ -193,6 +193,24 @@ export class WorkshopState {
     this.build = mirrorRaftHorizontal(this.build);
   }
 
+  clearBuild(): boolean {
+    const cabin = this.build.deck.find((d) => d.type === 'cabin') ?? { type: 'cabin' as const, col: 2, row: 3 };
+    const alreadyClear =
+      this.build.deck.length === 1 &&
+      this.build.deck[0].type === 'cabin' &&
+      this.build.rails.length === 0 &&
+      this.build.ram === null;
+    if (alreadyClear) return false;
+    this.pushHistory();
+    this.build = {
+      name: this.build.name,
+      deck: [{ ...cabin }],
+      rails: [],
+      ram: null
+    };
+    return true;
+  }
+
   undo(): boolean {
     const prev = this.undoStack.pop();
     if (!prev) return false;

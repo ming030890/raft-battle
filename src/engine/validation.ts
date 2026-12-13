@@ -25,7 +25,8 @@ export function railKey(edge: string, index: number): string {
 
 export function validateRaftBuild(
   build: Partial<RaftBuild> | null | undefined,
-  rules: RulesConfig = DEFAULT_RULES
+  rules: RulesConfig = DEFAULT_RULES,
+  opts: { ignoreBudget?: boolean } = {}
 ): ValidationResult {
   const errors: ValidationError[] = [];
   const rawDeck = Array.isArray(build?.deck) ? build.deck : [];
@@ -126,7 +127,7 @@ export function validateRaftBuild(
     });
   }
 
-  if (spent > rules.budget) {
+  if (!opts.ignoreBudget && spent > rules.budget) {
     errors.push({
       code: 'OVER_BUDGET',
       message: `Raft costs ${spent}g, exceeding the ${rules.budget}g budget.`

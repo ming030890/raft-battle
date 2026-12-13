@@ -1,9 +1,10 @@
 import { h } from 'preact';
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SoundManager } from '../audio/sfx.ts';
+import { WORKSHOP_TOOLS } from '../config/rules.ts';
 import { encodeRaftBuild, parseRaftShareInput, summarizeRaftBuild } from '../engine/buildCode.ts';
-import { DEFAULT_PLAYER_RAFT, PRESETS } from '../engine/presets.ts';
-import type { OpponentSource, PresetRaft, RaftBuild, SimResult } from '../engine/types.ts';
+import { DEFAULT_PLAYER_RAFT, PRESETS, getUnlockedComponents } from '../engine/presets.ts';
+import type { ComponentType, OpponentSource, PresetRaft, RaftBuild, SimResult } from '../engine/types.ts';
 import { i18next, syncSystemLocaleIfAuto, useTranslation } from '../i18n/index.ts';
 import { DockStore } from '../storage/garageStore.ts';
 import { ProgressStore } from '../storage/progressStore.ts';
@@ -107,10 +108,10 @@ export function App() {
     [dock, workshop, syncDock]
   );
 
-  // Parse incoming deep link #c=TR1-...&n=...
+  // Parse incoming deep link #c=TR1-... or #c=TR2-...
   useEffect(() => {
     const hash = window.location.hash || '';
-    if (!hash.includes('c=TR1-')) return;
+    if (!hash.includes('c=TR1-') && !hash.includes('c=TR2-')) return;
     const parsed = parseRaftShareInput(window.location.href);
     if (parsed.ok) {
       const challenge: IncomingChallenge = {
@@ -202,6 +203,11 @@ export function App() {
 
   const activeRaft = dock.getActiveRaft();
   const hasNextStage = opponent.kind === 'preset' && opponent.stage < PRESETS.length;
+  const unlockedComponents = useMemo<Set<ComponentType>>(() => {
+    // Friend duels unlock all components so both players always compete on equal footing
+    if (opponent.kind === 'code') return new Set<ComponentType>(WORKSHOP_TOOLS);
+    return getUnlockedComponents(beatenIds);
+  }, [opponent.kind, beatenIds]);
 
   return (
     <div className="app-shell">
@@ -254,6 +260,7 @@ export function App() {
             workshop={workshop}
             revision={workshopRev}
             opponent={opponent}
+            unlockedComponents={unlockedComponents}
             activeRaftName={activeRaft?.name ?? t('common.myRaft')}
             muted={muted}
             sfx={sfx}

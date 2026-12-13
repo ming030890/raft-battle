@@ -1,7 +1,7 @@
 import { h } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { SoundManager } from '../../audio/sfx.ts';
-import { DEFAULT_RULES } from '../../config/rules.ts';
+import { COMPONENTS, DEFAULT_RULES } from '../../config/rules.ts';
 import { RaftSimulation } from '../../engine/simulation.ts';
 import { getOpponentDisplayName, translateOutcomeReason, useTranslation } from '../../i18n/index.ts';
 import { RaftBattleRenderer } from '../../renderer/raftRenderer.ts';
@@ -57,6 +57,7 @@ export function BattleScreen({
   const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const simRef = useRef<RaftSimulation | null>(null);
+  const skippedRef = useRef(false);
 
   const [paused, setPaused] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
@@ -105,6 +106,7 @@ export function BattleScreen({
 
     const sim = new RaftSimulation(pBuild, enemyBuild);
     simRef.current = sim;
+    skippedRef.current = false;
     const renderer = new RaftBattleRenderer(canvas);
 
     setPaused(false);
@@ -123,6 +125,9 @@ export function BattleScreen({
     sfxRef.current.playFightStart();
 
     let finishedHandled = false;
+    let finisherTimer = -1; // -1 = not started; >= 0 counts up to 0.72s for 0.35x dramatic Finisher Cam!
+    let finisherFocus: { x: number; y: number } | null = null;
+    let lastDrumCycle = -1;
     let acc = 0;
     let lastTs = performance.now();
     let lastHudSync = 0;
@@ -136,6 +141,7 @@ export function BattleScreen({
       let playedCannon = false;
       let playedMelee = false;
       let playedArrow = false;
+      let playedVault = false;
       for (const ev of events) {
         if (ev.type === 'raft_collision' && !playedCollision) {
           sound.playRaftCollision(Boolean(ev.ramHit));
@@ -155,6 +161,9 @@ export function BattleScreen({
           sound.playRailHit();
         } else if (ev.type === 'charge') {
           sound.playCharge();
+        } else if (ev.type === 'ninja_vault' && !playedVault) {
+          sound.playNinjaVault();
+          playedVault = true;
         } else if (ev.type === 'shield_block') {
           sound.playShieldBlock();
         } else if (ev.type === 'melee' && !playedMelee) {
@@ -195,6 +204,8 @@ export function BattleScreen({
       }
     };
 
+    const cycleLen = DEFAULT_RULES.approachDuration + DEFAULT_RULES.contactDuration + DEFAULT_RULES.retreatDuration;
+
     const loop = (now: number) => {
       const realDt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
@@ -209,16 +220,43 @@ export function BattleScreen({
             renderer.ingestEvents(sim.events, splashLabelRef.current);
             triggerAudioForEvents(sim.events);
           }
+          // Soft medieval war-drum roll shortly before collision!
+          const curCycle = Math.floor(sim.time / cycleLen);
+          const ct = sim.time % cycleLen;
+          if (sim.phase === 'approach' && ct >= DEFAULT_RULES.approachDuration - 0.55 && curCycle !== lastDrumCycle) {
+            lastDrumCycle = curCycle;
+            sfxRef.current.playApproachDrum();
+          }
           acc -= stepDt;
           steps++;
         }
       }
 
       const snap = sim.getSnapshot();
-      renderer.render(snap, pausedRef.current ? 0 : realDt);
+      let finisher: { x: number; y: number; alpha: number } | null = null;
+      let renderDt = pausedRef.current ? 0 : realDt;
 
       if (sim.status !== 'running') {
-        finishOnce();
+        if (skippedRef.current) {
+          finishOnce();
+        } else {
+          if (finisherTimer < 0) {
+            finisherTimer = 0;
+            const lostCabin = snap.winner === 'team0' ? snap.cabins[1] : snap.cabins[0];
+            finisherFocus = lostCabin
+              ? { x: lostCabin.x, y: lostCabin.y }
+              : { x: DEFAULT_RULES.arenaWidth * 0.5, y: DEFAULT_RULES.contactY };
+          }
+          finisherTimer += realDt;
+          renderDt = realDt * 0.35; // 0.35x dramatic Finisher Cam!
+          const alpha = Math.min(1, finisherTimer / 0.22) * Math.max(0, 1 - Math.max(0, finisherTimer - 0.55) / 0.25);
+          if (finisherFocus && alpha > 0.01) {
+            finisher = { x: finisherFocus.x, y: finisherFocus.y, alpha };
+          }
+          if (finisherTimer >= 0.72) {
+            finishOnce();
+          }
+        }
       } else if (now - lastHudSync > 80) {
         lastHudSync = now;
         setHud({
@@ -233,6 +271,7 @@ export function BattleScreen({
         });
       }
 
+      renderer.render(snap, renderDt, finisher);
       rafId = requestAnimationFrame(loop);
     };
 
@@ -247,7 +286,8 @@ export function BattleScreen({
     const sim = simRef.current;
     if (!sim || sim.status !== 'running') return;
     sfx.playUiClick();
-    // Next animation frame renders the final snapshot and runs finishOnce.
+    skippedRef.current = true;
+    // Next animation frame renders the final snapshot and runs finishOnce immediately.
     sim.runToCompletion();
   };
 
@@ -327,6 +367,19 @@ export function BattleScreen({
                   : t('battle.draw')}
             </h2>
             <p className="outcome-reason">{translateOutcomeReason(hud.result, t)}</p>
+            {hud.result.winner === 'team0' &&
+              opponent.kind === 'preset' &&
+              opponent.data.unlocksComponent && (
+                <div className="outcome-unlock-banner" id="outcome-unlock-banner">
+                  🔓{' '}
+                  {t('battle.unlockedBanner', {
+                    name: t(`components.${opponent.data.unlocksComponent}.name`, {
+                      defaultValue: COMPONENTS[opponent.data.unlocksComponent].name
+                    }),
+                    defaultValue: `Unlocked: ${COMPONENTS[opponent.data.unlocksComponent].name}!`
+                  })}
+                </div>
+              )}
 
             <table className="duel-stats">
               <thead>
