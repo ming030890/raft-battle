@@ -23,6 +23,7 @@ import {
   IconLock,
   IconMirror,
   IconRedo,
+  IconSettings,
   IconShare,
   IconSound,
   IconTrash,
@@ -41,6 +42,7 @@ interface WorkshopScreenProps {
   sfx: SoundManager;
   onBuildMutated: () => void;
   onToggleMute: () => void;
+  onOpenSettings: () => void;
   onBackMenu: () => void;
   onOpenOpponents: () => void;
   onOpenDock: () => void;
@@ -58,6 +60,7 @@ export function WorkshopScreen({
   sfx,
   onBuildMutated,
   onToggleMute,
+  onOpenSettings,
   onBackMenu,
   onOpenOpponents,
   onOpenDock,
@@ -648,6 +651,16 @@ export function WorkshopScreen({
           onClick={onToggleMute}
         >
           <IconSound muted={muted} size={17} />
+        </button>
+
+        <button
+          type="button"
+          className="icon-btn"
+          id="ws-btn-settings"
+          aria-label={t('settings.title', { defaultValue: 'Settings' })}
+          onClick={onOpenSettings}
+        >
+          <IconSettings size={17} />
         </button>
       </header>
 

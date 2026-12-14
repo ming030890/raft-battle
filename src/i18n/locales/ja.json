@@ -291,5 +291,16 @@
       "difficulty": "ボス",
       "tagline": "全部乗せの最強艦！衝角・盾・騎士・爆弾兵、さらに柵付き大砲まで！"
     }
+  },
+  "settings": {
+    "title": "設定",
+    "sound": "効果音",
+    "soundOn": "オン",
+    "muted": "ミュート",
+    "resetGame": "ゲームをリセット",
+    "resetBtn": "リセット",
+    "resetConfirmMsg": "クリア済みステージ、解放ユニット、保存したイカダをすべて初期化しますか？",
+    "cancel": "キャンセル",
+    "confirmReset": "リセットする"
   }
 }

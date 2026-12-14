@@ -291,5 +291,16 @@
       "difficulty": "Boss",
       "tagline": "The over-budget final boss! Ram, Shields, Knight, Twin Ninjas, Bomber & braced Cannon!"
     }
+  },
+  "settings": {
+    "title": "Settings",
+    "sound": "Sound Effects",
+    "soundOn": "On",
+    "muted": "Muted",
+    "resetGame": "Reset Progress",
+    "resetBtn": "Reset",
+    "resetConfirmMsg": "Reset all cleared stages, unit unlocks, and saved rafts back to the beginning?",
+    "cancel": "Cancel",
+    "confirmReset": "Yes, Reset Game"
   }
 }

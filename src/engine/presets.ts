@@ -270,6 +270,14 @@ export function getUnlockStageForComponent(type: ComponentType): number | null {
   return found ? found.stage : null;
 }
 
+export function isStageUnlocked(stage: number, beatenIds: Set<string>): boolean {
+  if (stage <= 1) return true;
+  const current = PRESETS.find((p) => p.stage === stage);
+  if (current && beatenIds.has(current.id)) return true;
+  const prev = PRESETS.find((p) => p.stage === stage - 1);
+  return Boolean(prev && beatenIds.has(prev.id));
+}
+
 export function getPresetByIdOrStage(idOrStage: string | number): PresetRaft | null {
   const num = Number(idOrStage);
   if (Number.isInteger(num) && num >= 1 && num <= PRESETS.length) {

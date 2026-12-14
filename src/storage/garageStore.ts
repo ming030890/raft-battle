@@ -230,4 +230,10 @@ export class DockStore {
       select: true
     });
   }
+
+  reset(): SavedRaft {
+    this._seedDefault();
+    this._persist();
+    return this.rafts[0];
+  }
 }

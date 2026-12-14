@@ -291,5 +291,16 @@
       "difficulty": "Boss",
       "tagline": "Das volle Programm: Ramme, Schild, Ritter, Bomber und eine abgestützte Kanone!"
     }
+  },
+  "settings": {
+    "title": "Einstellungen",
+    "sound": "Soundeffekte",
+    "soundOn": "An",
+    "muted": "Stumm",
+    "resetGame": "Fortschritt zurücksetzen",
+    "resetBtn": "Zurücksetzen",
+    "resetConfirmMsg": "Alle gemeisterten Stufen, freigeschalteten Einheiten und gespeicherten Flöße zurücksetzen?",
+    "cancel": "Abbrechen",
+    "confirmReset": "Ja, zurücksetzen"
   }
 }

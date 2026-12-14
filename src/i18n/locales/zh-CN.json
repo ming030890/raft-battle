@@ -291,5 +291,16 @@
       "difficulty": "首领",
       "tagline": "全套王牌上阵：撞角、盾兵、骑士、炸弹兵，还有护栏大炮！"
     }
+  },
+  "settings": {
+    "title": "设置",
+    "sound": "音效",
+    "soundOn": "开启",
+    "muted": "静音",
+    "resetGame": "重置游戏进度",
+    "resetBtn": "重置",
+    "resetConfirmMsg": "确定要重置所有已通关关卡、解锁单位与保存的木筏吗？",
+    "cancel": "取消",
+    "confirmReset": "确认重置"
   }
 }

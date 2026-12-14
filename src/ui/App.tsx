@@ -3,13 +3,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { SoundManager } from '../audio/sfx.ts';
 import { WORKSHOP_TOOLS } from '../config/rules.ts';
 import { encodeRaftBuild, parseRaftShareInput, summarizeRaftBuild } from '../engine/buildCode.ts';
-import { DEFAULT_PLAYER_RAFT, PRESETS, getUnlockedComponents } from '../engine/presets.ts';
+import { DEFAULT_PLAYER_RAFT, PRESETS, getUnlockedComponents, isStageUnlocked } from '../engine/presets.ts';
 import type { ComponentType, OpponentSource, PresetRaft, RaftBuild, SimResult } from '../engine/types.ts';
 import { i18next, syncSystemLocaleIfAuto, useTranslation } from '../i18n/index.ts';
 import { DockStore } from '../storage/garageStore.ts';
 import { ProgressStore } from '../storage/progressStore.ts';
 import { SettingsStore } from '../storage/settingsStore.ts';
 import { DockModal } from './modals/DockModal.tsx';
+import { SettingsModal } from './modals/SettingsModal.tsx';
 import { ShareModal, type IncomingChallenge, type ShareModalMode } from './modals/ShareModal.tsx';
 import { BattleScreen } from './screens/BattleScreen.tsx';
 import { MenuScreen } from './screens/MenuScreen.tsx';
@@ -74,6 +75,7 @@ export function App() {
   const battleSeqRef = useRef(1);
 
   const [dockOpen, setDockOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [shareState, setShareState] = useState<{
     open: boolean;
     mode: ShareModalMode;
@@ -143,11 +145,15 @@ export function App() {
 
   const handleSelectOpponent = useCallback(
     (preset: PresetRaft) => {
+      if (!isStageUnlocked(preset.stage, beatenIds)) {
+        sfx.playError();
+        return;
+      }
       sfx.playUiClick();
       setOpponent(presetToSource(preset));
       setScreen('workshop');
     },
-    [sfx]
+    [sfx, beatenIds]
   );
 
   const launchBattle = useCallback((pBuild: RaftBuild, opp: OpponentSource) => {
@@ -195,11 +201,30 @@ export function App() {
   const handleNextStage = useCallback(() => {
     if (opponent.kind !== 'preset') return;
     const next = PRESETS.find((p) => p.stage === opponent.stage + 1);
-    if (!next) return;
+    if (!next || !isStageUnlocked(next.stage, beatenIds)) return;
     sfx.playUiClick();
     setOpponent(presetToSource(next));
     setScreen('workshop');
-  }, [opponent, sfx]);
+  }, [opponent, sfx, beatenIds]);
+
+  const handleResetGame = useCallback(() => {
+    progress.reset();
+    setBeatenIds(progress.getBeatenIds());
+    const starter = dock.reset();
+    workshop.loadBuild(starter);
+    syncDock();
+    setWorkshopRev((r) => r + 1);
+    setOpponent(presetToSource(PRESETS[0]));
+    setBattleSession(null);
+    lastDuelRef.current = null;
+    sfx.playRemove();
+    setScreen('menu');
+  }, [progress, dock, workshop, syncDock, sfx]);
+
+  const handleOpenSettings = useCallback(() => {
+    sfx.playUiClick();
+    setSettingsOpen(true);
+  }, [sfx]);
 
   const activeRaft = dock.getActiveRaft();
   const hasNextStage = opponent.kind === 'preset' && opponent.stage < PRESETS.length;
@@ -219,6 +244,7 @@ export function App() {
             savedCount={rafts.length}
             muted={muted}
             onToggleMute={handleToggleMute}
+            onOpenSettings={handleOpenSettings}
             onPlayRivals={() => {
               sfx.playUiClick();
               setScreen('opponents');
@@ -243,6 +269,7 @@ export function App() {
             beatenIds={beatenIds}
             muted={muted}
             onToggleMute={handleToggleMute}
+            onOpenSettings={handleOpenSettings}
             onBackMenu={() => {
               sfx.playUiClick();
               setScreen('menu');
@@ -266,6 +293,7 @@ export function App() {
             sfx={sfx}
             onBuildMutated={handleBuildMutated}
             onToggleMute={handleToggleMute}
+            onOpenSettings={handleOpenSettings}
             onBackMenu={() => {
               sfx.playUiClick();
               setScreen('menu');
@@ -414,6 +442,18 @@ export function App() {
               } else {
                 sfx.playError();
               }
+            }}
+          />
+        )}
+
+        {settingsOpen && (
+          <SettingsModal
+            muted={muted}
+            onToggleMute={handleToggleMute}
+            onResetGame={handleResetGame}
+            onClose={() => {
+              sfx.playUiClick();
+              setSettingsOpen(false);
             }}
           />
         )}

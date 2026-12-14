@@ -4,7 +4,7 @@ import { PRESETS } from '../../engine/presets.ts';
 import { RaftSimulation } from '../../engine/simulation.ts';
 import { useTranslation } from '../../i18n/index.ts';
 import { RaftBattleRenderer } from '../../renderer/raftRenderer.ts';
-import { IconAnchor, IconDock, IconShare, IconSound } from '../components/Icons.tsx';
+import { IconAnchor, IconDock, IconSettings, IconShare, IconSound } from '../components/Icons.tsx';
 import { LanguagePicker } from '../components/LanguagePicker.tsx';
 
 interface MenuScreenProps {
@@ -13,6 +13,7 @@ interface MenuScreenProps {
   savedCount: number;
   muted: boolean;
   onToggleMute: () => void;
+  onOpenSettings: () => void;
   onPlayRivals: () => void;
   onOpenWorkshop: () => void;
   onOpenDock: () => void;
@@ -25,6 +26,7 @@ export function MenuScreen({
   savedCount,
   muted,
   onToggleMute,
+  onOpenSettings,
   onPlayRivals,
   onOpenWorkshop,
   onOpenDock,
@@ -95,6 +97,15 @@ export function MenuScreen({
             onClick={onToggleMute}
           >
             <IconSound muted={muted} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            id="menu-btn-settings"
+            aria-label={t('settings.title', { defaultValue: 'Settings' })}
+            onClick={onOpenSettings}
+          >
+            <IconSettings />
           </button>
         </div>
       </div>

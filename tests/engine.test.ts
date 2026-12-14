@@ -275,6 +275,14 @@ test('DockStore, ProgressStore, and SettingsStore persist Tiny Raft Battle state
   const settings = new SettingsStore({ storage: mem });
   settings.setMuted(true);
   assert.equal(new SettingsStore({ storage: mem }).isMuted(), true);
+
+  // Verify full game reset clears progress and restores default starter raft
+  prog.reset();
+  assert.equal(new ProgressStore({ storage: mem }).getBeatenIds().size, 0);
+  dock.reset();
+  const dockAfterReset = new DockStore({ storage: mem, defaultBuild: DEFAULT_PLAYER_RAFT });
+  assert.equal(dockAfterReset.getRafts().length, 1);
+  assert.equal(dockAfterReset.getActiveRaft()?.id, 'raft-starter');
 });
 
 test('i18next covers all 6 requested locales with concise number-free soldier descriptions', async () => {
@@ -321,7 +329,7 @@ test('i18next covers all 6 requested locales with concise number-free soldier de
 });
 
 test('Shadow Ninja vaults over front Barricades on collision, stage unlocks progress cleanly, and clearBuild resets with Undo', async () => {
-  const { getUnlockedComponents } = await import('../src/engine/presets.ts');
+  const { getUnlockedComponents, isStageUnlocked } = await import('../src/engine/presets.ts');
   const { WorkshopState } = await import('../src/ui/workshopState.ts');
 
   // 1. Shadow Ninja vaults over enemy row-0 barricade onto enemy raft
@@ -341,14 +349,23 @@ test('Shadow Ninja vaults over front Barricades on collision, stage unlocks prog
   assert.ok(ninja, 'Expected ninja soldier');
   assert.equal(ninja.supportRaft, 1, 'Expected Shadow Ninja to land behind enemy frontline on enemy raft');
 
-  // 2. Stage-by-stage unlock progression
-  const starter = getUnlockedComponents(new Set());
+  // 2. Stage-by-stage unlock progression (1 stage & 1 component at a time)
+  const emptyBeaten = new Set<string>();
+  assert.equal(isStageUnlocked(1, emptyBeaten), true);
+  assert.equal(isStageUnlocked(2, emptyBeaten), false);
+  assert.equal(isStageUnlocked(3, emptyBeaten), false);
+
+  const starter = getUnlockedComponents(emptyBeaten);
   assert.equal(starter.has('swordsman'), true);
   assert.equal(starter.has('archer'), true);
   assert.equal(starter.has('shield'), false);
   assert.equal(starter.has('ninja'), false);
 
-  const afterStage1 = getUnlockedComponents(new Set([PRESETS[0].id]));
+  const beatenStage1 = new Set([PRESETS[0].id]);
+  assert.equal(isStageUnlocked(2, beatenStage1), true);
+  assert.equal(isStageUnlocked(3, beatenStage1), false);
+
+  const afterStage1 = getUnlockedComponents(beatenStage1);
   assert.equal(afterStage1.has('shield'), true);
   assert.equal(afterStage1.has('ram'), false);
 
@@ -369,4 +386,45 @@ test('Shadow Ninja vaults over front Barricades on collision, stage unlocks prog
   assert.equal(ws.build.ram, null);
   assert.equal(ws.undo(), true);
   assert.equal(ws.build.deck.length, DEFAULT_PLAYER_RAFT.deck.length);
+});
+
+test('Every campaign stage (1..8) is winnable with a legal 700g build using only units unlocked up to that stage', async () => {
+  const { getUnlockedComponents } = await import('../src/engine/presets.ts');
+
+  // Verified CLI winning builds for Stages 1..8 (each strictly <= 700g and using only components unlocked by that stage)
+  const winningCodes = [
+    'TR1-AQoB_0RMUIWJUYaKkhMJ8w', // Stage 1 (starter only)
+    'TR1-AQoC_2AwgU1RhoqOkgMICqs', // Stage 2 (+ shield)
+    'TR1-AQsC_2AkSDAhSY1RhooLExSK', // Stage 3 (+ ram)
+    'TR1-AQgAA6CwZW1RhooLtA', // Stage 4 (+ knight)
+    'TR1-AQkB_2CkqCFJLbHCBwq2', // Stage 5 (+ bomber)
+    'TR1-AQgC_2QwYcWt5ooLAROD', // Stage 6 (+ cannon)
+    'TR1-AQgB_2QocOVN5soHAAM', // Stage 7 (+ ninja)
+    'TR1-AQkD_yCkKHCFio7yAwoLE-k' // Stage 8 (full roster)
+  ];
+
+  const beaten = new Set<string>();
+  for (let i = 0; i < PRESETS.length; i++) {
+    const stage = PRESETS[i];
+    const unlocked = getUnlockedComponents(beaten);
+    const decoded = decodeRaftBuild(winningCodes[i]);
+    assert.equal(decoded.ok, true, `Stage #${stage.stage} winning code failed decode`);
+    if (!decoded.ok) continue;
+    assert.equal(decoded.validation.valid, true, `Stage #${stage.stage} winning build invalid`);
+    assert.ok(decoded.validation.spent <= BUDGET, `Stage #${stage.stage} winning build exceeds 700g`);
+
+    for (const item of decoded.build.deck) {
+      assert.equal(unlocked.has(item.type), true, `Stage #${stage.stage} build used locked unit ${item.type}`);
+    }
+    if (decoded.build.ram) {
+      assert.equal(unlocked.has('ram'), true, `Stage #${stage.stage} build used locked ram`);
+    }
+    if (decoded.build.rails.length > 0) {
+      assert.equal(unlocked.has('rail'), true, `Stage #${stage.stage} build used locked rail`);
+    }
+
+    const res = new RaftSimulation(decoded.build, stage, { recordVisuals: false }).runToCompletion();
+    assert.equal(res.winner, 'team0', `Stage #${stage.stage} ("${stage.name}") should be beaten by its verified build`);
+    beaten.add(stage.id);
+  }
 });

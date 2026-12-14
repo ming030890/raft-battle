@@ -1,16 +1,17 @@
 import { h } from 'preact';
 import { COMPONENTS, DEFAULT_RULES } from '../../config/rules.ts';
-import { PRESETS } from '../../engine/presets.ts';
+import { PRESETS, isStageUnlocked } from '../../engine/presets.ts';
 import type { PresetRaft } from '../../engine/types.ts';
 import { validateRaftBuild } from '../../engine/validation.ts';
 import { getPresetCopy, useTranslation } from '../../i18n/index.ts';
-import { IconHome, IconShare, IconSound } from '../components/Icons.tsx';
+import { IconHome, IconLock, IconSettings, IconShare, IconSound } from '../components/Icons.tsx';
 import { RaftThumb } from '../components/RaftThumb.tsx';
 
 interface OpponentsScreenProps {
   beatenIds: Set<string>;
   muted: boolean;
   onToggleMute: () => void;
+  onOpenSettings: () => void;
   onBackMenu: () => void;
   onSelectOpponent: (preset: PresetRaft) => void;
   onOpenShare: () => void;
@@ -20,6 +21,7 @@ export function OpponentsScreen({
   beatenIds,
   muted,
   onToggleMute,
+  onOpenSettings,
   onBackMenu,
   onSelectOpponent,
   onOpenShare
@@ -36,20 +38,32 @@ export function OpponentsScreen({
           <h2>{t('opponents.title')}</h2>
           <span className="top-nav-sub">{t('opponents.subtitle')}</span>
         </div>
-        <button
-          type="button"
-          className="icon-btn"
-          id="opp-btn-mute"
-          aria-label={muted ? t('common.unmuteSound') : t('common.muteSound')}
-          onClick={onToggleMute}
-        >
-          <IconSound muted={muted} />
-        </button>
+        <div className="top-nav-actions">
+          <button
+            type="button"
+            className="icon-btn"
+            id="opp-btn-mute"
+            aria-label={muted ? t('common.unmuteSound') : t('common.muteSound')}
+            onClick={onToggleMute}
+          >
+            <IconSound muted={muted} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            id="opp-btn-settings"
+            aria-label={t('settings.title', { defaultValue: 'Settings' })}
+            onClick={onOpenSettings}
+          >
+            <IconSettings />
+          </button>
+        </div>
       </header>
 
       <div className="opponents-list" id="opponents-list">
         {PRESETS.map((preset) => {
           const cleared = beatenIds.has(preset.id);
+          const unlocked = isStageUnlocked(preset.stage, beatenIds);
           const copy = getPresetCopy(preset, t);
           const spent = validateRaftBuild(preset, DEFAULT_RULES, { ignoreBudget: true }).spent;
           const unlockSpec = preset.unlocksComponent ? COMPONENTS[preset.unlocksComponent] : null;
@@ -57,9 +71,13 @@ export function OpponentsScreen({
             <button
               key={preset.id}
               type="button"
-              className={`opponent-card ${cleared ? 'cleared' : ''}`}
+              className={`opponent-card ${cleared ? 'cleared' : ''} ${!unlocked ? 'locked' : ''}`}
               id={`opp-card-${preset.stage}`}
-              onClick={() => onSelectOpponent(preset)}
+              disabled={!unlocked}
+              aria-disabled={!unlocked ? 'true' : undefined}
+              onClick={() => {
+                if (unlocked) onSelectOpponent(preset);
+              }}
             >
               <RaftThumb build={preset} width={86} height={74} team={1} />
               <div className="opponent-info">
@@ -67,6 +85,11 @@ export function OpponentsScreen({
                   <span className="stage-chip">#{preset.stage}</span>
                   <strong className="opponent-name">{copy.name}</strong>
                   {cleared && <span className="cleared-badge">{t('opponents.cleared')}</span>}
+                  {!unlocked && (
+                    <span className="locked-stage-badge">
+                      <IconLock size={11} /> #{preset.stage - 1}
+                    </span>
+                  )}
                 </div>
                 <div className="opponent-meta">
                   <span className="stars" aria-label={t('opponents.starsAria', { stars: preset.stars })}>
@@ -85,7 +108,14 @@ export function OpponentsScreen({
                     <span className="feat-tag">{t('opponents.railsTag', { count: preset.rails.length })}</span>
                   )}
                 </div>
-                <p className="opponent-tagline">{copy.tagline}</p>
+                <p className="opponent-tagline">
+                  {unlocked
+                    ? copy.tagline
+                    : t('opponents.lockedStageHint', {
+                        stage: preset.stage - 1,
+                        defaultValue: `Clear Stage #${preset.stage - 1} to unlock this rival!`
+                      })}
+                </p>
               </div>
             </button>
           );

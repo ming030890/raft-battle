@@ -44,4 +44,9 @@ export class ProgressStore {
     this._persist();
     return true;
   }
+
+  reset(): void {
+    this.beaten.clear();
+    this._persist();
+  }
 }
