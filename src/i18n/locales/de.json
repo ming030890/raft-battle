@@ -14,17 +14,17 @@
     "cabinOnly": "Nur eine Kajüte!"
   },
   "menu": {
-    "rivalsCleared": "{{beaten}}/{{total}} Rivalen besiegt",
+    "rivalsCleared": "{{beaten}}/{{total}} Stufen geschafft",
     "kicker": "BAUEN · RAMMEN · PLATSCH!",
     "title": "TINY RAFT BATTLE",
     "subtitle": "Bau dein Mini-Floß, sichere die Ränder, krache in Rivalen und schick ihre Crew baden!",
-    "playRivals": "Rivalen fordern",
+    "playRivals": "Kampagne",
     "raftWorkshop": "Floß-Werkstatt",
     "myRafts": "Meine Flöße ({{count}})",
     "friendDuel": "Freundesduell"
   },
   "opponents": {
-    "title": "Rivalen-Flöße",
+    "title": "Stufenauswahl",
     "subtitle": "Spick beim Gegner, bau dein Konter-Floß und leg ab!",
     "cleared": "BESIEGT",
     "ramTag": "RAMME",

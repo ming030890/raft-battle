@@ -14,17 +14,17 @@
     "cabinOnly": "Just a Cabin!"
   },
   "menu": {
-    "rivalsCleared": "{{beaten}}/{{total}} Rivals Beaten",
+    "rivalsCleared": "{{beaten}}/{{total}} Stages Cleared",
     "kicker": "BUILD · RAM · SPLASH!",
     "title": "TINY RAFT BATTLE",
     "subtitle": "Build a tiny raft, guard your edges, crash into rivals, and send their crew for a swim!",
-    "playRivals": "Battle Rivals",
+    "playRivals": "Play Stages",
     "raftWorkshop": "Raft Workshop",
     "myRafts": "My Rafts ({{count}})",
     "friendDuel": "Friend Duel"
   },
   "opponents": {
-    "title": "Rival Rafts",
+    "title": "Campaign Stages",
     "subtitle": "Peek at a rival, build your counter, and set sail!",
     "cleared": "BEATEN",
     "ramTag": "RAM",

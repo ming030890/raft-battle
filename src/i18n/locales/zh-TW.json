@@ -14,17 +14,17 @@
     "cabinOnly": "只有船長室！"
   },
   "menu": {
-    "rivalsCleared": "已擊敗 {{beaten}}/{{total}} 位對手",
+    "rivalsCleared": "已通關 {{beaten}}/{{total}} 關",
     "kicker": "拼船 · 撞擊 · 落海！",
     "title": "小小木筏大亂鬥",
     "subtitle": "拼好小小木筏、圍好邊緣護欄，狠狠撞上敵船，把對手通通送去游泳！",
-    "playRivals": "挑戰對手",
+    "playRivals": "闖關挑戰",
     "raftWorkshop": "木筏工坊",
     "myRafts": "我的木筏 ({{count}})",
     "friendDuel": "好友對決"
   },
   "opponents": {
-    "title": "對手木筏",
+    "title": "關卡選擇",
     "subtitle": "偷看敵陣、配好克制木筏，馬上出航！",
     "cleared": "已擊敗",
     "ramTag": "撞角",

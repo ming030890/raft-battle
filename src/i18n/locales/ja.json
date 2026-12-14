@@ -14,17 +14,17 @@
     "cabinOnly": "船長室だけ！"
   },
   "menu": {
-    "rivalsCleared": "ライバル {{beaten}}/{{total}} 撃破",
+    "rivalsCleared": "{{beaten}}/{{total}} ステージクリア",
     "kicker": "組んで · ぶつけて · ドボン！",
     "title": "タイニーいかだバトル",
     "subtitle": "ちっちゃないかだを組んでフチを守り、ライバルに体当たりして海へドボンさせよう！",
-    "playRivals": "ライバルに挑戦",
+    "playRivals": "ステージ挑戦",
     "raftWorkshop": "いかだ工房",
     "myRafts": "マイいかだ ({{count}})",
     "friendDuel": "フレンド対戦"
   },
   "opponents": {
-    "title": "ライバルいかだ",
+    "title": "ステージ選択",
     "subtitle": "相手をのぞいて対策いかだを組み、いざ出航！",
     "cleared": "撃破済",
     "ramTag": "衝角",

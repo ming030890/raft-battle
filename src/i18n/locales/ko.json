@@ -14,17 +14,17 @@
     "cabinOnly": "선장실만 달랑!"
   },
   "menu": {
-    "rivalsCleared": "라이벌 {{beaten}}/{{total}} 격파",
+    "rivalsCleared": "{{beaten}}/{{total}} 스테이지 클리어",
     "kicker": "짓고 · 들이받고 · 풍덩!",
     "title": "타이니 뗏목 배틀",
     "subtitle": "작은 뗏목을 꾸미고 가장자리를 막아, 라이벌을 들이받아 바다로 날려버리세요!",
-    "playRivals": "라이벌 도전",
+    "playRivals": "스테이지 도전",
     "raftWorkshop": "뗏목 공방",
     "myRafts": "내 뗏목 ({{count}})",
     "friendDuel": "친구 대결"
   },
   "opponents": {
-    "title": "라이벌 뗏목",
+    "title": "스테이지 선택",
     "subtitle": "상대 배치를 슬쩍 보고 카운터 뗏목을 짜서 출항하세요!",
     "cleared": "격파!",
     "ramTag": "충각",
