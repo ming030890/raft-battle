@@ -17,7 +17,7 @@
     "rivalsCleared": "已通關 {{beaten}}/{{total}} 關",
     "kicker": "拼船 · 撞擊 · 落海！",
     "title": "小小木筏大亂鬥",
-    "subtitle": "拼好小小木筏、圍好邊緣護欄，狠狠撞上敵船，把對手通通送去游泳！",
+    "subtitle": "拼好小小木筏、圍好邊緣護欄，狠狠撞上敵船，把敵軍通通送去游泳！",
     "playRivals": "闖關挑戰",
     "raftWorkshop": "木筏工坊",
     "myRafts": "我的木筏 ({{count}})",
@@ -108,18 +108,18 @@
     "draw": "平手！",
     "reasons": {
       "bothCollapsed": "碰！雙方船長室同時散架了！",
-      "enemyDestroyed": "漂亮！你把對手的船長室拆光了！",
+      "enemyDestroyed": "漂亮！你把敵方的船長室拆光了！",
       "yourDestroyed": "哎呀，我方船長室撐不住啦！",
       "timeUpYou": "時間到！我方船長室更耐打（{{hp0}} 對 {{hp1}} HP）！",
-      "timeUpRival": "時間到！對手的船長室更耐打（{{hp1}} 對 {{hp0}} HP）！",
+      "timeUpRival": "時間到！敵方的船長室更耐打（{{hp1}} 對 {{hp0}} HP）！",
       "timeUpTie": "時間到！雙方船長室同為 {{hp}} HP，不相上下！",
       "completed": "戰鬥結束！"
     },
-    "nextRival": "下一位對手 →",
-    "modifyRaft": "微調木筏",
+    "nextRival": "下一關 →",
+    "modifyRaft": "編輯木筏",
     "replay": "重播",
     "share": "分享",
-    "rivals": "對手",
+    "rivals": "關卡",
     "pause": "暫停",
     "resume": "繼續",
     "skipAria": "跳至結果",
@@ -152,7 +152,7 @@
     "haveFriendCode": "有好友的代碼？點這裡貼上 →",
     "pasteHint": "在下方貼上好友的木筏代碼（TR1-...）或對決連結：",
     "pastePlaceholder": "貼上 TR1-... 代碼或對決連結",
-    "inspectChallenger": "查看對手木筏",
+    "inspectChallenger": "查看對方木筏",
     "backToMyRaft": "← 回到我的木筏",
     "incomingRival": "挑戰者",
     "chooseRaftBattle": "選船開打！",
@@ -177,7 +177,7 @@
       "shortName": "船長室",
       "uiLabel": "船長室",
       "roleTag": "保護好我！",
-      "uiHint": "木筏的心臟！守住它、拆掉對手的船長室就能贏！"
+      "uiHint": "木筏的心臟！守住它、拆掉敵方的船長室就能贏！"
     },
     "barricade": {
       "name": "木頭掩牆",
@@ -198,7 +198,7 @@
       "shortName": "撞角",
       "uiLabel": "撞角",
       "roleTag": "船頭重撞",
-      "uiHint": "裝在船頭前緣，撞船時狠震對手船長室，再把敵方前排撞飛！"
+      "uiHint": "裝在船頭前緣，撞船時狠震敵方船長室，再把敵方前排撞飛！"
     },
     "swordsman": {
       "name": "麻糬劍士",
@@ -226,7 +226,7 @@
       "shortName": "騎士",
       "uiLabel": "騎士",
       "roleTag": "暴衝保齡球",
-      "uiHint": "接舷瞬間全力衝刺，像打保齡球一樣把對手整排撞進海裡！"
+      "uiHint": "接舷瞬間全力衝刺，像打保齡球一樣把敵軍整排撞進海裡！"
     },
     "bomber": {
       "name": "爆米花炸彈兵",
