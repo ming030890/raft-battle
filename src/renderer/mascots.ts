@@ -201,9 +201,9 @@ export function drawSoldierMascot(
   ctx.translate(x, y + bob + lungeY);
 
   // Soft ground contact shadow (stays grounded below bob)
-  ctx.fillStyle = 'rgba(42, 28, 20, 0.24)';
+  ctx.fillStyle = 'rgba(42, 28, 20, 0.28)';
   ctx.beginPath();
-  ctx.ellipse(0, size * 0.36 - bob * 0.5, size * 0.35, size * 0.13, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, size * 0.36 - bob * 0.5, size * 0.36, size * 0.135, 0, 0, Math.PI * 2);
   ctx.fill();
 
   ctx.rotate(lean);
@@ -245,46 +245,40 @@ export function drawSoldierMascot(
     ctx.restore();
   }
 
-  // White kawaii sticker silhouette halo
-  ctx.save();
-  ctx.fillStyle = OCEAN_THEME.stickerWhite;
-  ctx.beginPath();
-  ctx.ellipse(0, 0.02 * size, size * 0.43, size * 0.4, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.restore();
-
   if (type === 'cannon') {
     const recoil = atk > 0.01 ? -dir * Math.min(1, atk * 6) * size * 0.11 : 0;
+    const carriageY = dir < 0 ? size * 0.05 : -size * 0.18;
+    const wheelY = dir < 0 ? size * 0.25 : size * 0.04;
 
     // Dumpling Cannon: wooden carriage + plump cannonball crew hat + brass barrel
     ctx.fillStyle = OCEAN_THEME.woodDark;
-    roundRectPath(ctx, -size * 0.34, size * 0.05, size * 0.68, size * 0.28, size * 0.09);
+    roundRectPath(ctx, -size * 0.34, carriageY, size * 0.68, size * 0.28, size * 0.09);
     ctx.fill();
     // Carriage bottom cel-shadow
     ctx.fillStyle = 'rgba(67, 40, 24, 0.24)';
-    roundRectPath(ctx, -size * 0.33, size * 0.22, size * 0.66, size * 0.1, size * 0.05);
+    roundRectPath(ctx, -size * 0.33, carriageY + size * 0.17, size * 0.66, size * 0.1, size * 0.05);
     ctx.fill();
     ctx.strokeStyle = OUTLINE;
-    roundRectPath(ctx, -size * 0.34, size * 0.05, size * 0.68, size * 0.28, size * 0.09);
+    roundRectPath(ctx, -size * 0.34, carriageY, size * 0.68, size * 0.28, size * 0.09);
     ctx.stroke();
 
     // Cute side wheels with hubcap dot
-    for (const wx of [-size * 0.27, size * 0.27]) {
+    for (const wx of [-size * 0.29, size * 0.29]) {
       ctx.fillStyle = '#73503c';
       ctx.beginPath();
-      ctx.arc(wx, size * 0.25, size * 0.105, 0, Math.PI * 2);
+      ctx.arc(wx, wheelY, size * 0.105, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = OCEAN_THEME.gold;
       ctx.beginPath();
-      ctx.arc(wx, size * 0.25, size * 0.036, 0, Math.PI * 2);
+      ctx.arc(wx, wheelY, size * 0.036, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // Plump iron/plum barrel pointing toward enemy (recoils on fire)
     ctx.save();
     ctx.translate(0, recoil);
-    const barrelY = dir < 0 ? -size * 0.44 : -size * 0.02;
+    const barrelY = dir < 0 ? -size * 0.44 : -size * 0.01;
     ctx.fillStyle = OCEAN_THEME.cannonPlum;
     roundRectPath(ctx, -size * 0.2, barrelY, size * 0.4, size * 0.46, size * 0.15);
     ctx.fill();
@@ -302,13 +296,13 @@ export function drawSoldierMascot(
 
     // Gold barrel band
     ctx.fillStyle = OCEAN_THEME.gold;
-    roundRectPath(ctx, -size * 0.22, dir < 0 ? -size * 0.34 : size * 0.22, size * 0.44, size * 0.11, size * 0.04);
+    roundRectPath(ctx, -size * 0.22, dir < 0 ? -size * 0.34 : size * 0.23, size * 0.44, size * 0.11, size * 0.04);
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
     // Adorable chibi gunner mochi head peeking behind barrel
-    const headY = dir < 0 ? size * 0.12 : -size * 0.12;
+    const headY = dir < 0 ? size * 0.12 : -size * 0.16;
     ctx.fillStyle = main;
     ctx.beginPath();
     ctx.ellipse(0, headY, size * 0.28, size * 0.24, 0, 0, Math.PI * 2);
@@ -322,29 +316,38 @@ export function drawSoldierMascot(
     drawFace(ctx, 0, headY + size * 0.02, size * 0.72, mood);
   } else {
     // Chibi mochi body
-    const bodyW = type === 'shield' ? size * 0.39 : type === 'knight' ? size * 0.36 : size * 0.33;
-    const bodyH = type === 'shield' ? size * 0.34 : size * 0.31;
+    const bodyW = type === 'shield' ? size * 0.39 : type === 'knight' ? size * 0.35 : size * 0.33;
+    const bodyH = type === 'shield' ? size * 0.34 : type === 'knight' ? size * 0.3 : size * 0.31;
 
     // Knight wooden rocking pony base
     if (type === 'knight') {
+      // Curved wooden rocking runners peeking under pony
+      ctx.strokeStyle = '#9a6134';
+      ctx.lineWidth = Math.max(2, lw * 1.15);
+      ctx.beginPath();
+      ctx.arc(0, size * 0.06, size * 0.41, Math.PI * 0.24, Math.PI * 0.76);
+      ctx.stroke();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = lw;
+
       ctx.fillStyle = '#f2d0a7';
       ctx.beginPath();
-      ctx.ellipse(0, size * 0.18, size * 0.37, size * 0.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, size * 0.23, size * 0.4, size * 0.19, 0, 0, Math.PI * 2);
       ctx.fill();
       // Pony cel-shadow
       ctx.fillStyle = 'rgba(155, 102, 54, 0.26)';
       ctx.beginPath();
-      ctx.ellipse(0, size * 0.25, size * 0.31, size * 0.1, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, size * 0.29, size * 0.34, size * 0.09, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = OUTLINE;
       ctx.beginPath();
-      ctx.ellipse(0, size * 0.18, size * 0.37, size * 0.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, size * 0.23, size * 0.4, size * 0.19, 0, 0, Math.PI * 2);
       ctx.stroke();
-      // Cute pony ears
+      // Cute pony ears peeking out to the sides
       ctx.fillStyle = '#d99f6c';
       ctx.beginPath();
-      ctx.ellipse(-size * 0.16, size * 0.02, size * 0.07, size * 0.1, -0.3, 0, Math.PI * 2);
-      ctx.ellipse(size * 0.16, size * 0.02, size * 0.07, size * 0.1, 0.3, 0, Math.PI * 2);
+      ctx.ellipse(-size * 0.34, size * 0.07, size * 0.065, size * 0.105, -0.5, 0, Math.PI * 2);
+      ctx.ellipse(size * 0.34, size * 0.07, size * 0.065, size * 0.105, 0.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
@@ -434,9 +437,9 @@ export function drawSoldierMascot(
       ctx.closePath();
       ctx.stroke();
 
-      // Chunky front tower shield protecting the forward edge (jolts forward on block)
+      // Chunky front tower shield held across lower torso (jolts toward enemy on block)
       const blockPush = blk > 0.01 ? dir * Math.min(1, blk * 6) * size * 0.07 : 0;
-      const sy = (dir < 0 ? -size * 0.34 : size * 0.16) + blockPush;
+      const sy = size * 0.16 + blockPush;
       ctx.fillStyle = light;
       roundRectPath(ctx, -size * 0.38, sy, size * 0.76, size * 0.22, size * 0.09);
       ctx.fill();
@@ -455,7 +458,7 @@ export function drawSoldierMascot(
       ctx.fill();
       ctx.stroke();
 
-      // Translucent cyan block energy arc when deflecting
+      // Translucent cyan block energy arc when deflecting (faces enemy direction)
       if (blk > 0.02) {
         ctx.save();
         ctx.strokeStyle = '#7dd3fc';
@@ -463,7 +466,7 @@ export function drawSoldierMascot(
         ctx.globalAlpha = Math.min(0.95, blk * 4.5);
         ctx.beginPath();
         if (dir < 0) {
-          ctx.arc(0, sy + size * 0.12, size * 0.45, Math.PI * 1.15, Math.PI * 1.85);
+          ctx.arc(0, -size * 0.08, size * 0.46, Math.PI * 1.15, Math.PI * 1.85);
         } else {
           ctx.arc(0, sy + size * 0.1, size * 0.45, Math.PI * 0.15, Math.PI * 0.85);
         }
@@ -590,26 +593,47 @@ export function drawSoldierMascot(
       ctx.fillStyle = main;
       ctx.beginPath();
       ctx.moveTo(-size * 0.2, size * 0.1);
-      ctx.quadraticCurveTo(-size * 0.44, size * 0.05 + flutter, -size * 0.5, size * 0.24 + flutter);
-      ctx.lineTo(-size * 0.3, size * 0.26 + flutter * 0.6);
+      ctx.quadraticCurveTo(-size * 0.46, size * 0.04 + flutter, -size * 0.54, size * 0.25 + flutter);
+      ctx.lineTo(-size * 0.3, size * 0.28 + flutter * 0.6);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Midnight shinobi hood & outfit
-      ctx.fillStyle = '#2c2f48';
+      // Slate-indigo shinobi hood & outfit with kawaii vinyl sheen
+      ctx.save();
+      ctx.fillStyle = '#3d4263';
       ctx.beginPath();
       ctx.ellipse(0, size * 0.02, size * 0.36, size * 0.34, 0, 0, Math.PI * 2);
       ctx.fill();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(20, 22, 42, 0.3)';
+      ctx.beginPath();
+      ctx.ellipse(0, size * 0.18, size * 0.38, size * 0.26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(-size * 0.12, -size * 0.18, size * 0.14, size * 0.07, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      ctx.strokeStyle = OUTLINE;
+      ctx.beginPath();
+      ctx.ellipse(0, size * 0.02, size * 0.36, size * 0.34, 0, 0, Math.PI * 2);
       ctx.stroke();
 
       // Team-colored ninja headband + forehead metal plate
       ctx.fillStyle = main;
-      roundRectPath(ctx, -size * 0.35, -size * 0.24, size * 0.7, size * 0.14, size * 0.06);
+      roundRectPath(ctx, -size * 0.36, -size * 0.24, size * 0.72, size * 0.14, size * 0.06);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#dfe7f5';
       roundRectPath(ctx, -size * 0.14, -size * 0.22, size * 0.28, size * 0.1, size * 0.03);
+      ctx.fill();
+      ctx.stroke();
+
+      // Team-colored scarf collar across lower torso for instant Blue/Red readability
+      ctx.fillStyle = main;
+      roundRectPath(ctx, -size * 0.3, size * 0.13, size * 0.6, size * 0.13, size * 0.06);
       ctx.fill();
       ctx.stroke();
 
@@ -676,14 +700,9 @@ export function drawCabin(
   ctx.save();
   ctx.translate(x, y);
 
-  // Soft deck shadow
-  ctx.fillStyle = 'rgba(46, 30, 20, 0.26)';
-  roundRectPath(ctx, -size * 0.44, -size * 0.32, size * 0.88, size * 0.78, size * 0.16);
-  ctx.fill();
-
-  // Sticker rim
-  ctx.fillStyle = OCEAN_THEME.stickerWhite;
-  roundRectPath(ctx, -size * 0.46, -size * 0.44, size * 0.92, size * 0.88, size * 0.18);
+  // Soft deck shadow grounded under cabin walls
+  ctx.fillStyle = 'rgba(46, 30, 20, 0.28)';
+  roundRectPath(ctx, -size * 0.41, -size * 0.15, size * 0.82, size * 0.6, size * 0.13);
   ctx.fill();
 
   ctx.strokeStyle = OUTLINE;
@@ -830,7 +849,7 @@ export function drawCabin(
   ctx.restore();
 
   if (hpRatio < 0.999) {
-    drawMiniHpBar(ctx, x, y + size * 0.42, size * 0.82, Math.max(5, size * 0.12), hpRatio, team);
+    drawMiniHpBar(ctx, x, y + size * 0.45, size * 0.82, Math.max(5, size * 0.12), hpRatio, team);
   }
 }
 
@@ -847,12 +866,8 @@ export function drawBarricade(
   ctx.save();
   ctx.translate(x, y);
 
-  ctx.fillStyle = 'rgba(46, 30, 20, 0.22)';
-  roundRectPath(ctx, -size * 0.4, -size * 0.24, size * 0.8, size * 0.62, size * 0.12);
-  ctx.fill();
-
-  ctx.fillStyle = OCEAN_THEME.stickerWhite;
-  roundRectPath(ctx, -size * 0.42, -size * 0.34, size * 0.84, size * 0.68, size * 0.14);
+  ctx.fillStyle = 'rgba(46, 30, 20, 0.26)';
+  roundRectPath(ctx, -size * 0.37, -size * 0.2, size * 0.74, size * 0.56, size * 0.1);
   ctx.fill();
 
   ctx.strokeStyle = OUTLINE;
