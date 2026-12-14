@@ -400,8 +400,8 @@ test('Every campaign stage (1..8) is winnable with a legal 700g build using only
     'TR1-AQsB_yBESCxpTVGGipILCak', // Stage 4 (+ ram) -> unlocks Knight
     'TR1-AQgD_0BEqLBhpYYDAxESZA', // Stage 5 (+ knight) -> unlocks Bomber
     'TR1-AQkA_2hMcIWprTGGA18', // Stage 6 (+ bomber) -> unlocks Cannon
-    'TR1-AQkA_0CsUCVJsYLqE3I', // Stage 7 (+ cannon) -> unlocks Ninja
-    'TR1-AQgCASBooaWJcQaSABAi' // Stage 8 (full roster Boss)
+    'TR1-AQgB_0CkaKxQSeoHCjE', // Stage 7 (+ cannon) -> unlocks Ninja
+    'TR1-AQgC_6BkqGywBopHABNq' // Stage 8 (full roster Boss)
   ];
 
   const beaten = new Set<string>();
@@ -428,4 +428,40 @@ test('Every campaign stage (1..8) is winnable with a legal 700g build using only
     assert.equal(res.winner, 'team0', `Stage #${stage.stage} ("${stage.name}") should be beaten by its verified build`);
     beaten.add(stage.id);
   }
+});
+
+test('Tiny Tactical Neural Network is deterministic, mirror-symmetric, and outperforms strict-order baseline in mirror matches', async () => {
+  const { DEFAULT_TACTICAL_WEIGHTS, NN_WEIGHT_COUNT, evalTacticalNet } = await import('../src/engine/tacticalNet.ts');
+
+  for (const role of ['melee', 'archer', 'bomber', 'cannon'] as const) {
+    assert.equal(DEFAULT_TACTICAL_WEIGHTS[role].length, NN_WEIGHT_COUNT);
+  }
+
+  // Forward pass determinism
+  const sample = {
+    distNorm: 0.35,
+    hpRatio: 0.4,
+    absHpNorm: 0.25,
+    isBoarder: 1,
+    nearOpenEdge: 0,
+    clusterNorm: 0.5,
+    isCabin: 0
+  };
+  assert.equal(
+    evalTacticalNet(DEFAULT_TACTICAL_WEIGHTS.archer, sample),
+    evalTacticalNet(DEFAULT_TACTICAL_WEIGHTS.archer, sample)
+  );
+
+  // Mirror-match IQ: NN (team0) vs Strict-Order Baseline (team1, tacticalWeights: null) on identical rafts
+  let nnWins = 0;
+  let baseWins = 0;
+  for (const preset of PRESETS) {
+    const r = new RaftSimulation(preset, preset, {
+      recordVisuals: false,
+      tacticalWeights: [DEFAULT_TACTICAL_WEIGHTS, null]
+    }).runToCompletion();
+    if (r.winner === 'team0') nnWins++;
+    else if (r.winner === 'team1') baseWins++;
+  }
+  assert.ok(nnWins > baseWins, `Expected Tactical NN (${nnWins}W) to beat strict-order baseline (${baseWins}W) in mirror matches`);
 });

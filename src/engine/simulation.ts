@@ -6,6 +6,12 @@ import {
   normalizeRailItem,
   normalizeRamItem
 } from '../config/rules.ts';
+import {
+  DEFAULT_TACTICAL_WEIGHTS,
+  evalTacticalNetFast,
+  soldierToTacticalRole,
+  type TacticalNetWeights
+} from './tacticalNet.ts';
 import type {
   RaftBuild,
   RaftCyclePhase,
@@ -50,14 +56,28 @@ export class RaftSimulation {
 
   private nextId = 1;
   private recordVisuals: boolean;
+  private tacticalWeights: [TacticalNetWeights | null, TacticalNetWeights | null];
 
   constructor(
     build0: RaftBuild,
     build1: RaftBuild,
-    opts: { recordVisuals?: boolean; rules?: Partial<RulesConfig> } = {}
+    opts: {
+      recordVisuals?: boolean;
+      rules?: Partial<RulesConfig>;
+      tacticalWeights?: [TacticalNetWeights | null, TacticalNetWeights | null] | TacticalNetWeights | null;
+    } = {}
   ) {
     this.rules = opts.rules ? { ...DEFAULT_RULES, ...opts.rules } : DEFAULT_RULES;
     this.recordVisuals = opts.recordVisuals !== false;
+    if (opts.tacticalWeights === undefined) {
+      this.tacticalWeights = [DEFAULT_TACTICAL_WEIGHTS, DEFAULT_TACTICAL_WEIGHTS];
+    } else if (Array.isArray(opts.tacticalWeights)) {
+      this.tacticalWeights = opts.tacticalWeights;
+    } else if (opts.tacticalWeights) {
+      this.tacticalWeights = [opts.tacticalWeights, opts.tacticalWeights];
+    } else {
+      this.tacticalWeights = [null, null];
+    }
 
     const prow0 = this.rules.contactY + this.rules.maxHalfGap;
     const prow1 = this.rules.contactY - this.rules.maxHalfGap;
@@ -334,6 +354,24 @@ export class RaftSimulation {
     });
   }
 
+  private _isNearOpenEdge(s: SimSoldier): number {
+    if (s.supportRaft === null) return 1;
+    const team = s.supportRaft;
+    const raft = this.rafts[team];
+    const localRow = clamp(
+      Math.floor(team === 0 ? s.y - raft.prowY : raft.prowY - s.y),
+      0,
+      this.rules.rows - 1
+    );
+    const localCol = clamp(Math.floor(s.x - this.rules.deckLeft), 0, this.rules.cols - 1);
+    const edgeMargin = 0.85;
+    if (s.x - this.rules.deckLeft < edgeMargin && !this._findIntactRail(team, 'left', localRow)) return 1;
+    if (this.rules.deckRight - s.x < edgeMargin && !this._findIntactRail(team, 'right', localRow)) return 1;
+    const distStern = team === 0 ? raft.sternY - s.y : s.y - raft.sternY;
+    if (distStern < edgeMargin && !this._findIntactRail(team, 'rear', localCol)) return 1;
+    return 0;
+  }
+
   private _chooseBestTarget(
     attacker: SimSoldier,
     isRanged: boolean
@@ -342,72 +380,239 @@ export class RaftSimulation {
     const spec = COMPONENTS[attacker.type];
     const maxRange = isRanged ? spec.range : 16;
 
-    interface Cand {
+    interface TargetCand {
       kind: 'soldier' | 'structure';
       id: number;
       x: number;
       y: number;
       dist: number;
       radius: number;
-      score: number;
+      hp: number;
+      maxHp: number;
+      onHomeRaft: boolean;
+      nearOpenEdge: number;
+      structType?: 'cabin' | 'barricade';
     }
-    const cands: Cand[] = [];
 
+    const tieBreak = (a: TargetCand, b: TargetCand): number => {
+      if (Math.abs(a.dist - b.dist) > 1e-6) return a.dist - b.dist;
+      const da = Math.abs(a.x - attacker.x);
+      const db = Math.abs(b.x - attacker.x);
+      if (Math.abs(da - db) > 1e-6) return da - db;
+      return a.x - b.x;
+    };
+
+    const byLowestHp = (a: TargetCand, b: TargetCand): number => {
+      if (Math.abs(a.hp - b.hp) > 1e-6) return a.hp - b.hp;
+      return tieBreak(a, b);
+    };
+
+    const byClosest = (a: TargetCand, b: TargetCand): number => {
+      if (Math.abs(a.dist - b.dist) > 1e-6) return a.dist - b.dist;
+      if (Math.abs(a.hp - b.hp) > 1e-6) return a.hp - b.hp;
+      return tieBreak(a, b);
+    };
+
+    const enemySoldiers: TargetCand[] = [];
     for (const e of this.soldiers) {
       if (e.state !== 'active' || e.team !== enemyTeam || e.vaultTimer > 0) continue;
       const dist = hypot(e.x - attacker.x, e.y - attacker.y);
       if (dist > maxRange) continue;
-      // Melee units prioritize enemies on their own raft or during contact; during separation ignore unreachable enemies across water
+      // Melee units only engage enemies on their own raft, or any enemy while rafts are in contact
       if (!isRanged && this.phase !== 'contact' && e.supportRaft !== attacker.supportRaft) continue;
-
-      let bonus = 0;
-      if (e.supportRaft === attacker.team) bonus += 2.2; // Defend own raft against boarders!
-      if (!isRanged && dist < 1.3) bonus += 1.2;
-      // Prioritize finishing off wounded / lowest-HP enemies first (especially sharp for Archers)
-      const missingHpRatio = 1 - e.hp / Math.max(1, e.maxHp);
-      bonus += missingHpRatio * (attacker.type === 'archer' ? 2.6 : 1.4);
-      cands.push({
+      enemySoldiers.push({
         kind: 'soldier',
         id: e.id,
         x: e.x,
         y: e.y,
         dist,
         radius: e.radius,
-        score: bonus - dist
+        hp: e.hp,
+        maxHp: e.maxHp,
+        onHomeRaft: e.supportRaft === attacker.team,
+        nearOpenEdge: this._isNearOpenEdge(e)
       });
     }
 
+    const enemyStructs: TargetCand[] = [];
     for (const st of this.structures) {
       if (!st.alive || st.team !== enemyTeam) continue;
       const dist = hypot(st.x - attacker.x, st.y - attacker.y);
       if (dist > maxRange) continue;
       if (!isRanged && this.phase !== 'contact' && st.team !== attacker.supportRaft) continue;
-
-      let bonus = st.type === 'cabin' ? 1.4 : -0.4;
-      if (!isRanged && st.type === 'barricade' && dist < 1.35) {
-        // Attack obstructing barricade right in front!
-        bonus = 1.8;
-      }
-      cands.push({
+      enemyStructs.push({
         kind: 'structure',
         id: st.id,
         x: st.x,
         y: st.y,
         dist,
         radius: COMPONENTS[st.type].radius,
-        score: bonus - dist
+        hp: st.hp,
+        maxHp: st.maxHp,
+        onHomeRaft: false,
+        nearOpenEdge: 0,
+        structType: st.type
       });
     }
 
-    if (cands.length === 0) return null;
-    cands.sort((a, b) => {
-      if (Math.abs(b.score - a.score) > 1e-6) return b.score - a.score;
-      const da = Math.abs(a.x - attacker.x);
-      const db = Math.abs(b.x - attacker.x);
-      if (Math.abs(da - db) > 1e-6) return da - db;
-      return a.x - b.x;
-    });
-    return cands[0];
+    const cabin = enemyStructs.find((s) => s.structType === 'cabin') ?? null;
+    const barricades = enemyStructs.filter((s) => s.structType === 'barricade').sort(byClosest);
+
+    // Optional Hybrid Neural Network Tactical Scorer (strictly blind to enemy unit types & respects all Wall/Reach guardrails!)
+    const teamNet = this.tacticalWeights[attacker.team];
+    if (teamNet) {
+      const role = soldierToTacticalRole(attacker.type);
+      const weights = teamNet[role];
+      const splash = spec.splashRadius ?? 1.25;
+      const splashSq = splash * splash;
+      const invMaxRange = 1 / Math.max(1, maxRange);
+
+      const pickByNet = (pool: TargetCand[]): TargetCand | null => {
+        if (pool.length === 0) return null;
+        if (pool.length === 1) return pool[0];
+        let best = pool[0];
+        let bestScore = -Infinity;
+        for (let i = 0; i < pool.length; i++) {
+          const c = pool[i];
+          let neighbors = 0;
+          const cx = c.x;
+          const cy = c.y;
+          for (let j = 0; j < enemySoldiers.length; j++) {
+            const o = enemySoldiers[j];
+            const dx = o.x - cx;
+            const dy = o.y - cy;
+            if (dx * dx + dy * dy <= splashSq) neighbors++;
+          }
+          const dNorm = c.dist * invMaxRange;
+          const absHp = c.hp * 0.005;
+          const clNorm = neighbors * 0.25;
+          const score = evalTacticalNetFast(
+            weights,
+            dNorm < 1 ? dNorm : 1,
+            c.hp / (c.maxHp > 1 ? c.maxHp : 1),
+            absHp < 1.5 ? absHp : 1.5,
+            c.onHomeRaft ? 1 : 0,
+            c.nearOpenEdge,
+            clNorm < 1 ? clNorm : 1,
+            c.structType === 'cabin' ? 1 : 0
+          );
+          if (score > bestScore + 1e-6 || (Math.abs(score - bestScore) <= 1e-6 && tieBreak(c, best) < 0)) {
+            bestScore = score;
+            best = c;
+          }
+        }
+        return best;
+      };
+
+      if (attacker.type === 'archer' || attacker.type === 'cannon') {
+        // Hard Wall Restriction: never bypass Barricades; only score clear-LOS enemy soldiers!
+        const clearSoldiers = enemySoldiers.filter(
+          (e) => !this._isArrowBlockedByFriendlyOrEnemyWall(attacker, e.x, e.y)
+        );
+        if (clearSoldiers.length > 0) return pickByNet(clearSoldiers);
+        if (cabin && !this._isArrowBlockedByFriendlyOrEnemyWall(attacker, cabin.x, cabin.y)) return cabin;
+        const clearWall = barricades.find((w) => !this._isArrowBlockedByFriendlyOrEnemyWall(attacker, w.x, w.y));
+        return clearWall ?? barricades[0] ?? cabin ?? null;
+      }
+
+      if (attacker.type === 'bomber') {
+        if (enemySoldiers.length > 0) return pickByNet(enemySoldiers);
+        return cabin ?? barricades[0] ?? null;
+      }
+
+      // Melee Hard Restrictions:
+      // (a) If enemies are already in swing reach, ONLY score enemies in swing reach (protects frontline Shields!)
+      const inReach = enemySoldiers.filter((e) => e.dist <= spec.range + e.radius + 0.15);
+      if (inReach.length > 0) return pickByNet(inReach);
+
+      // (b) Defend home raft from boarders first (NN picks which boarder to engage!)
+      const boarders = enemySoldiers.filter((e) => e.onHomeRaft);
+      if (boarders.length > 0) return pickByNet(boarders);
+
+      // (c) If a Barricade is directly blocking in front, MUST hit the Barricade (cannot bypass Walls!)
+      const closestSoldier = enemySoldiers.length > 0 ? enemySoldiers.slice().sort(byClosest)[0] : null;
+      const blockingWall = barricades.find((w) => w.dist < 1.25) ?? null;
+      if (blockingWall && (!closestSoldier || blockingWall.dist <= closestSoldier.dist + 0.25)) {
+        return blockingWall;
+      }
+
+      // (d) Score enemy soldiers (plus Cabin only if Cabin is closer than the nearest enemy soldier)
+      const pool: TargetCand[] = [...enemySoldiers];
+      if (cabin && (!closestSoldier || cabin.dist + 0.35 < closestSoldier.dist)) {
+        pool.push(cabin);
+      }
+      if (pool.length > 0) return pickByNet(pool);
+      return cabin ?? barricades[0] ?? null;
+    }
+
+    // 1. ARCHER — Backline sniper: lowest-HP clear-LOS target (defending home raft first) -> Cabin -> Wall
+    if (attacker.type === 'archer') {
+      const clearSoldiers = enemySoldiers.filter(
+        (e) => !this._isArrowBlockedByFriendlyOrEnemyWall(attacker, e.x, e.y)
+      );
+      const clearBoarders = clearSoldiers.filter((e) => e.onHomeRaft);
+      if (clearBoarders.length > 0) return clearBoarders.sort(byLowestHp)[0];
+      if (clearSoldiers.length > 0) return clearSoldiers.sort(byLowestHp)[0];
+      if (cabin && !this._isArrowBlockedByFriendlyOrEnemyWall(attacker, cabin.x, cabin.y)) return cabin;
+      const clearWall = barricades.find((w) => !this._isArrowBlockedByFriendlyOrEnemyWall(attacker, w.x, w.y));
+      return clearWall ?? barricades[0] ?? cabin ?? null;
+    }
+
+    // 2. BOMBER — Lobbing AoE blaster (arcs over walls): most crowded cluster (boarders first) -> Cabin -> Wall
+    if (attacker.type === 'bomber') {
+      const splash = spec.splashRadius ?? 1.25;
+      const countCluster = (c: TargetCand): number => {
+        let n = 0;
+        for (const other of enemySoldiers) {
+          if (hypot(other.x - c.x, other.y - c.y) <= splash) n++;
+        }
+        return n;
+      };
+      const byCluster = (a: TargetCand, b: TargetCand): number => {
+        const ca = countCluster(a);
+        const cb = countCluster(b);
+        if (cb !== ca) return cb - ca;
+        return byClosest(a, b);
+      };
+      const boarders = enemySoldiers.filter((e) => e.onHomeRaft);
+      if (boarders.length > 0) return boarders.sort(byCluster)[0];
+      if (enemySoldiers.length > 0) return enemySoldiers.sort(byCluster)[0];
+      return cabin ?? barricades[0] ?? null;
+    }
+
+    // 3. CANNON — Heavy siege gun: closest clear-LOS boarder -> closest clear-LOS enemy -> Cabin -> Wall
+    if (attacker.type === 'cannon') {
+      const clearSoldiers = enemySoldiers.filter(
+        (e) => !this._isArrowBlockedByFriendlyOrEnemyWall(attacker, e.x, e.y)
+      );
+      const clearBoarders = clearSoldiers.filter((e) => e.onHomeRaft);
+      if (clearBoarders.length > 0) return clearBoarders.sort(byClosest)[0];
+      if (clearSoldiers.length > 0) return clearSoldiers.sort(byClosest)[0];
+      if (cabin && !this._isArrowBlockedByFriendlyOrEnemyWall(attacker, cabin.x, cabin.y)) return cabin;
+      const clearWall = barricades.find((w) => !this._isArrowBlockedByFriendlyOrEnemyWall(attacker, w.x, w.y));
+      return clearWall ?? barricades[0] ?? cabin ?? null;
+    }
+
+    // 4. MELEE (Swordsman, Shield, Knight, Ninja):
+    //    (a) Lowest-HP enemy already in swing reach
+    //    (b) Closest boarder on own raft
+    //    (c) Directly obstructing Barricade in front
+    //    (d) Closest enemy soldier (or Cabin if closer / no soldiers left)
+    const inReach = enemySoldiers.filter((e) => e.dist <= spec.range + e.radius + 0.15);
+    if (inReach.length > 0) return inReach.sort(byLowestHp)[0];
+
+    const boarders = enemySoldiers.filter((e) => e.onHomeRaft);
+    if (boarders.length > 0) return boarders.sort(byClosest)[0];
+
+    const closestSoldier = enemySoldiers.length > 0 ? enemySoldiers.sort(byClosest)[0] : null;
+    const blockingWall = barricades.find((w) => w.dist < 1.25) ?? null;
+    if (blockingWall && (!closestSoldier || blockingWall.dist <= closestSoldier.dist + 0.25)) {
+      return blockingWall;
+    }
+    if (cabin && (!closestSoldier || cabin.dist + 0.35 < closestSoldier.dist)) {
+      return cabin;
+    }
+    return closestSoldier ?? cabin ?? barricades[0] ?? null;
   }
 
   private _isArrowBlockedByFriendlyOrEnemyWall(

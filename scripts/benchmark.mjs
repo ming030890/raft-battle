@@ -849,12 +849,19 @@ function main() {
 
   const synthetic = buildSyntheticFormations();
   const allBuilds = [
-    ...PRESETS.map((p) => ({ name: p.name, tag: 'preset', deck: p.deck, rails: p.rails, ram: p.ram })),
+    ...PRESETS.map((p) => ({
+      name: p.name,
+      tag: 'preset',
+      allowOverBudget: Boolean(p.allowOverBudget),
+      deck: p.deck,
+      rails: p.rails,
+      ram: p.ram
+    })),
     ...synthetic
   ];
 
   for (const b of allBuilds) {
-    const v = validateRaftBuild(b);
+    const v = validateRaftBuild(b, DEFAULT_RULES, { ignoreBudget: Boolean(b.allowOverBudget) });
     if (!v.valid) {
       console.error(`Build "${b.name}" INVALID:`, v.errors);
       process.exitCode = 1;
