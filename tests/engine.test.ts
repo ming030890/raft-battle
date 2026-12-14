@@ -357,7 +357,7 @@ test('Shadow Ninja vaults over front Barricades on collision, stage unlocks prog
 
   const starter = getUnlockedComponents(emptyBeaten);
   assert.equal(starter.has('swordsman'), true);
-  assert.equal(starter.has('archer'), true);
+  assert.equal(starter.has('archer'), false);
   assert.equal(starter.has('shield'), false);
   assert.equal(starter.has('ninja'), false);
 
@@ -366,16 +366,17 @@ test('Shadow Ninja vaults over front Barricades on collision, stage unlocks prog
   assert.equal(isStageUnlocked(3, beatenStage1), false);
 
   const afterStage1 = getUnlockedComponents(beatenStage1);
-  assert.equal(afterStage1.has('shield'), true);
-  assert.equal(afterStage1.has('ram'), false);
+  assert.equal(afterStage1.has('archer'), true);
+  assert.equal(afterStage1.has('shield'), false);
 
-  const afterAll6 = getUnlockedComponents(new Set(PRESETS.slice(0, 6).map((p) => p.id)));
-  assert.equal(afterAll6.has('shield'), true);
-  assert.equal(afterAll6.has('ram'), true);
-  assert.equal(afterAll6.has('knight'), true);
-  assert.equal(afterAll6.has('bomber'), true);
-  assert.equal(afterAll6.has('cannon'), true);
-  assert.equal(afterAll6.has('ninja'), true);
+  const afterAll7 = getUnlockedComponents(new Set(PRESETS.slice(0, 7).map((p) => p.id)));
+  assert.equal(afterAll7.has('archer'), true);
+  assert.equal(afterAll7.has('shield'), true);
+  assert.equal(afterAll7.has('ram'), true);
+  assert.equal(afterAll7.has('knight'), true);
+  assert.equal(afterAll7.has('bomber'), true);
+  assert.equal(afterAll7.has('cannon'), true);
+  assert.equal(afterAll7.has('ninja'), true);
 
   // 3. WorkshopState.clearBuild keeps Cabin and supports Undo
   const ws = new WorkshopState(DEFAULT_PLAYER_RAFT);
@@ -393,14 +394,14 @@ test('Every campaign stage (1..8) is winnable with a legal 700g build using only
 
   // Verified CLI winning builds for Stages 1..8 (each strictly <= 700g and using only components unlocked by that stage)
   const winningCodes = [
-    'TR1-AQoB_0RMUIWJUYaKkhMJ8w', // Stage 1 (starter only)
-    'TR1-AQoC_2AwgU1RhoqOkgMICqs', // Stage 2 (+ shield)
-    'TR1-AQsC_2AkSDAhSY1RhooLExSK', // Stage 3 (+ ram)
-    'TR1-AQgAA6CwZW1RhooLtA', // Stage 4 (+ knight)
-    'TR1-AQkB_2CkqCFJLbHCBwq2', // Stage 5 (+ bomber)
-    'TR1-AQgC_2QwYcWt5ooLAROD', // Stage 6 (+ cannon)
-    'TR1-AQgB_2QocOVN5soHAAM', // Stage 7 (+ ninja)
-    'TR1-AQkD_yCkKHCFio7yAwoLE-k' // Stage 8 (full roster)
+    'TR1-AQsA_0BESExQQUVJTTESaA', // Stage 1 (starter only: Swordsmen + Wall) -> unlocks Archer
+    'TR1-AQ0A_yAkLDAhhU2RhoqOkguH', // Stage 2 (+ archer) -> unlocks Shield
+    'TR1-AQsA_2QoTCGFTXGGipID1w', // Stage 3 (+ shield) -> unlocks Ram
+    'TR1-AQsB_yBESCxpTVGGipILCak', // Stage 4 (+ ram) -> unlocks Knight
+    'TR1-AQgD_0BEqLBhpYYDAxESZA', // Stage 5 (+ knight) -> unlocks Bomber
+    'TR1-AQkA_2hMcIWprTGGA18', // Stage 6 (+ bomber) -> unlocks Cannon
+    'TR1-AQkA_0CsUCVJsYLqE3I', // Stage 7 (+ cannon) -> unlocks Ninja
+    'TR1-AQgCASBooaWJcQaSABAi' // Stage 8 (full roster Boss)
   ];
 
   const beaten = new Set<string>();

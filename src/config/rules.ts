@@ -83,8 +83,7 @@ export const STARTER_UNLOCKED_COMPONENTS: readonly ComponentType[] = [
   'cabin',
   'barricade',
   'rail',
-  'swordsman',
-  'archer'
+  'swordsman'
 ];
 
 export const COMPONENTS: Record<ComponentType, ComponentSpec> = {
@@ -217,7 +216,7 @@ export const COMPONENTS: Record<ComponentType, ComponentSpec> = {
     radius: 0.27,
     moveSpeed: 1.25,
     damage: 17,
-    attackInterval: 1.25,
+    attackInterval: 1.05,
     range: 8.8,
     knockback: 1.1,
     recoil: 0.25,

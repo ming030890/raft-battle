@@ -1,28 +1,27 @@
 import { STARTER_UNLOCKED_COMPONENTS } from '../config/rules.ts';
 import type { ComponentType, PresetRaft, RaftBuild } from './types.ts';
 
-// 8 Progressive Campaign Stages — increasing difficulty curve (measured via CLI WR)
-// Clearing stages 1..6 unlocks 1 new component each: Shield -> Ram -> Knight -> Bomber -> Cannon -> Ninja.
+// 8 Progressive Campaign Stages — "Beat X to unlock X"!
+// Starter roster: Swordsman, Wall, Rail, Cabin.
+// Clearing Stages 1..7 unlocks 1 component each: Archer -> Shield -> Ram -> Knight -> Bomber -> Cannon -> Ninja.
 // Later & themed fun stages may exceed 700g (allowOverBudget: true) as asymmetric CPU boss encounters.
 // Deck coordinates: col 0..4 (left..right), row 0..3 (0 = front prow, 3 = rear stern)
 export const PRESETS: PresetRaft[] = [
   {
-    // Stage 1: Starter skirmish (440g) — Unlocks Shield
-    // 3× swordsman (210) + 2× archer (160) + 1× barricade (30) + 2× rail (40) = 440g
+    // Stage 1: Acorn Volley (300g) — Beat Archers to unlock Archer!
+    // 2× archer (160) + 1× swordsman (70) + 1× barricade (30) + 2× rail (40) = 300g
     id: 'boarding-rush',
     stage: 1,
-    name: 'Novice Deckhands',
-    author: 'Clover Deckhands',
+    name: 'Acorn Volley',
+    author: 'Clover Archers',
     difficulty: 'Starter',
     stars: 1,
-    unlocksComponent: 'shield',
-    tagline: 'A scrappy starter crew of Swordsmen and Archers — perfect for learning the ropes!',
-    tip: 'Use your full 700g budget with Swordsmen up front and Archers behind a Barricade!',
+    unlocksComponent: 'archer',
+    tagline: 'Acorn Archers firing across the water — rush aboard with Swordsmen to unlock Archers!',
+    tip: 'Use your full 700g budget! Swarm the prow with Swordsmen and protect your rear with Rails.',
     deck: [
-      { type: 'swordsman', col: 1, row: 0 },
       { type: 'swordsman', col: 2, row: 0 },
-      { type: 'swordsman', col: 3, row: 0 },
-      { type: 'barricade', col: 0, row: 1 },
+      { type: 'barricade', col: 1, row: 1 },
       { type: 'archer', col: 1, row: 2 },
       { type: 'archer', col: 3, row: 2 },
       { type: 'cabin', col: 2, row: 3 }
@@ -34,24 +33,21 @@ export const PRESETS: PresetRaft[] = [
     ram: null
   },
   {
-    // Stage 2: Shield Wall (580g) — Unlocks Battering Ram
-    // 2× shield (180) + 2× swordsman (140) + 2× archer (160) + 2× barricade (60) + 2× rail (40) = 580g
+    // Stage 2: Shield Wall Vanguard (450g) — Beat Shields to unlock Shield!
+    // 2× shield (180) + 2× archer (160) + 1× swordsman (70) + 2× rail (40) = 450g
     id: 'battering-ram',
     stage: 2,
     name: 'Shield Wall Vanguard',
     author: 'Pudding Armada',
     difficulty: 'Vanguard',
     stars: 2,
-    unlocksComponent: 'ram',
-    tagline: 'Twin Shield Bearers block arrows while Archers rain fire from behind!',
-    tip: 'Shields block frontal arrows — overwhelm their flanks with Swordsmen and your own Shields!',
+    unlocksComponent: 'shield',
+    tagline: 'Twin Pudding Shields soaking up arrows — break their flanks to unlock Shield Bearers!',
+    tip: 'Shields block frontal arrows — overwhelm their sides with Swordsmen while Archers pick off gaps!',
     deck: [
-      { type: 'barricade', col: 0, row: 0 },
       { type: 'shield', col: 1, row: 0 },
       { type: 'swordsman', col: 2, row: 0 },
       { type: 'shield', col: 3, row: 0 },
-      { type: 'barricade', col: 4, row: 0 },
-      { type: 'swordsman', col: 2, row: 1 },
       { type: 'archer', col: 1, row: 2 },
       { type: 'archer', col: 3, row: 2 },
       { type: 'cabin', col: 2, row: 3 }
@@ -63,44 +59,71 @@ export const PRESETS: PresetRaft[] = [
     ram: null
   },
   {
-    // Stage 3: Iron Prow Chargers (660g) — Unlocks Knight
-    // 1× ram (70) + 2× knight (220) + 2× shield (180) + 1× swordsman (70) + 1× archer (80) + 2× rail (40) = 660g
+    // Stage 3: Iron Prow Ram (630g) — Beat Battering Ram to unlock Ram!
+    // 1× ram (70) + 2× shield (180) + 3× swordsman (210) + 1× archer (80) + 1× barricade (30) + 3× rail (60) = 630g
     id: 'artillery-fortress',
     stage: 3,
-    name: 'Iron Prow Chargers',
+    name: 'Iron Prow Ram',
     author: 'Iron Prow Crew',
     difficulty: 'Impact',
     stars: 2,
-    unlocksComponent: 'knight',
-    tagline: 'A prow Battering Ram backed by Twin Knights and Shields charging across!',
-    tip: 'Put a Barricade on col 2 to cushion their Ram, and rail your sides to stay aboard!',
+    unlocksComponent: 'ram',
+    tagline: 'A heavy Battering Ram rattling your Cabin on every clash — survive the shock to unlock the Ram!',
+    tip: 'Place a Timber Wall on col 2 right in front of their Ram to cushion the impact, and rail your edges!',
     deck: [
-      { type: 'knight', col: 0, row: 0 },
+      { type: 'swordsman', col: 0, row: 0 },
       { type: 'shield', col: 1, row: 0 },
       { type: 'swordsman', col: 2, row: 0 },
       { type: 'shield', col: 3, row: 0 },
-      { type: 'knight', col: 4, row: 0 },
+      { type: 'swordsman', col: 4, row: 0 },
+      { type: 'barricade', col: 2, row: 1 },
       { type: 'archer', col: 2, row: 2 },
       { type: 'cabin', col: 2, row: 3 }
     ],
     rails: [
-      { edge: 'rear', index: 1 },
-      { edge: 'rear', index: 3 }
+      { edge: 'left', index: 0 },
+      { edge: 'right', index: 0 },
+      { edge: 'rear', index: 2 }
     ],
     ram: { col: 2 }
   },
   {
-    // Stage 4: Fun Formation — ALL BOMBERS! (610g) — Unlocks Bomber
-    // 4× bomber (480) + 3× barricade (90) + 2× rail (40) = 610g
+    // Stage 4: Royal Cavalry (690g) — Beat Knights to unlock Knight!
+    // 3× knight (330) + 2× shield (180) + 1× archer (80) + 1× ram (70) + 1× barricade (30) = 690g
     id: 'blast-trap',
     stage: 4,
+    name: 'Royal Cavalry',
+    author: 'Pony Lancers',
+    difficulty: 'Charge',
+    stars: 3,
+    unlocksComponent: 'knight',
+    tagline: 'Three Pony Knights charging across on impact to bowl your crew into the sea!',
+    tip: 'Anchor your frontline with heavy Shields and mount Side/Rear Rails so Knights cannot knock you off!',
+    deck: [
+      { type: 'knight', col: 0, row: 0 },
+      { type: 'shield', col: 1, row: 0 },
+      { type: 'knight', col: 2, row: 0 },
+      { type: 'shield', col: 3, row: 0 },
+      { type: 'knight', col: 4, row: 0 },
+      { type: 'barricade', col: 2, row: 1 },
+      { type: 'archer', col: 2, row: 2 },
+      { type: 'cabin', col: 2, row: 3 }
+    ],
+    rails: [],
+    ram: { col: 2 }
+  },
+  {
+    // Stage 5: Fun Formation — ALL BOMBERS! (690g) — Beat Bombers to unlock Bomber!
+    // 4× bomber (480) + 3× barricade (90) + 6× rail (120) = 690g
+    id: 'heavy-phalanx',
+    stage: 5,
     name: 'All-Bomber Frenzy',
     author: 'Popcorn Corsairs',
     difficulty: 'Chaos',
     stars: 3,
     unlocksComponent: 'bomber',
-    tagline: 'Pure gunpowder chaos! Four Bombers behind Walls lobbing blasts to launch everyone overboard!',
-    tip: 'Mount Side & Rear Rails, anchor with heavy Shields, and charge straight in with Knights!',
+    tagline: 'Pure gunpowder chaos! Four Popcorn Bombers lobbing blasts over walls — beat them to unlock Bombers!',
+    tip: 'Mount Side & Rear Rails, anchor with Shields, and charge straight through with Knights!',
     deck: [
       { type: 'barricade', col: 0, row: 0 },
       { type: 'barricade', col: 2, row: 0 },
@@ -109,34 +132,6 @@ export const PRESETS: PresetRaft[] = [
       { type: 'bomber', col: 1, row: 2 },
       { type: 'bomber', col: 3, row: 2 },
       { type: 'bomber', col: 4, row: 2 },
-      { type: 'cabin', col: 2, row: 3 }
-    ],
-    rails: [
-      { edge: 'rear', index: 1 },
-      { edge: 'rear', index: 3 }
-    ],
-    ram: null
-  },
-  {
-    // Stage 5: Royal Cannon Battery (740g CPU cheat!) — Unlocks Cannon
-    // 2× cannon (280) + 2× shield (180) + 2× archer (160) + 6× rail (120) = 740g
-    id: 'heavy-phalanx',
-    stage: 5,
-    name: 'Royal Cannon Battery',
-    author: 'Dumpling Gunners',
-    difficulty: 'Firepower',
-    stars: 3,
-    unlocksComponent: 'cannon',
-    allowOverBudget: true,
-    tagline: 'Twin recoil-braced Cannons and Archers pounding your deck across open water!',
-    tip: 'Use Shields + Bombers to scatter their gunners, or rush their flanks with Knights!',
-    deck: [
-      { type: 'shield', col: 1, row: 0 },
-      { type: 'shield', col: 3, row: 0 },
-      { type: 'archer', col: 0, row: 2 },
-      { type: 'cannon', col: 1, row: 2 },
-      { type: 'cannon', col: 3, row: 2 },
-      { type: 'archer', col: 4, row: 2 },
       { type: 'cabin', col: 2, row: 3 }
     ],
     rails: [
@@ -150,17 +145,47 @@ export const PRESETS: PresetRaft[] = [
     ram: null
   },
   {
-    // Stage 6: Fun Formation — Shadow Clan Ambush (830g CPU cheat!) — Unlocks Shadow Ninja
-    // 3× ninja (300) + 2× shield (180) + 1× swordsman (70) + 2× bomber (240) + 2× rail (40) = 830g
+    // Stage 6: Royal Cannon Battery (660g) — Beat Cannons to unlock Cannon!
+    // 2× cannon (280) + 2× shield (180) + 1× archer (80) + 6× rail (120) = 660g
     id: 'corner-citadel',
     stage: 6,
+    name: 'Royal Cannon Battery',
+    author: 'Dumpling Gunners',
+    difficulty: 'Firepower',
+    stars: 4,
+    unlocksComponent: 'cannon',
+    tagline: 'Twin recoil-braced Dumpling Cannons pounding your deck across open water — sink them to unlock Cannons!',
+    tip: 'Use Shields + Bombers to scatter their gunners, or rush their flanks with Knights!',
+    deck: [
+      { type: 'shield', col: 1, row: 0 },
+      { type: 'shield', col: 3, row: 0 },
+      { type: 'cannon', col: 1, row: 2 },
+      { type: 'archer', col: 2, row: 2 },
+      { type: 'cannon', col: 3, row: 2 },
+      { type: 'cabin', col: 2, row: 3 }
+    ],
+    rails: [
+      { edge: 'left', index: 2 },
+      { edge: 'right', index: 2 },
+      { edge: 'rear', index: 1 },
+      { edge: 'rear', index: 2 },
+      { edge: 'rear', index: 3 },
+      { edge: 'rear', index: 4 }
+    ],
+    ram: null
+  },
+  {
+    // Stage 7: Fun Formation — Shadow Clan Ambush (830g CPU cheat!) — Beat Ninjas to unlock Shadow Ninja!
+    // 3× ninja (300) + 2× shield (180) + 1× swordsman (70) + 2× bomber (240) + 2× rail (40) = 830g
+    id: 'storm-raiders',
+    stage: 7,
     name: 'Shadow Clan Ambush',
     author: 'Midnight Shinobi',
     difficulty: 'Ambush',
     stars: 4,
     unlocksComponent: 'ninja',
     allowOverBudget: true,
-    tagline: 'Three Shadow Ninjas vault over your front wall on clash while Shields & Twin Bombers hold their deck!',
+    tagline: 'Three Shadow Ninjas vault over your front wall on clash — survive their ambush to unlock Ninjas!',
     tip: 'Guard your rear deck with Swordsmen or Bombers — fragile Ninjas hate splash knockback!',
     deck: [
       { type: 'ninja', col: 0, row: 0 },
@@ -178,36 +203,6 @@ export const PRESETS: PresetRaft[] = [
       { edge: 'rear', index: 3 }
     ],
     ram: null
-  },
-  {
-    // Stage 7: Siege Juggernaut (830g CPU cheat!)
-    // 1× ram (70) + 3× shield (270) + 2× bomber (240) + 1× cannon (140) + 1× barricade (30) + 4× rail (80) = 830g
-    id: 'storm-raiders',
-    stage: 7,
-    name: 'Siege Juggernaut',
-    author: 'Squall Squadron',
-    difficulty: 'Elite',
-    stars: 4,
-    allowOverBudget: true,
-    tagline: 'An armored triple-Shield fortress backed by Twin Bombers, a center Cannon, and a Ram!',
-    tip: 'Vault Shadow Ninjas right over their triple Shield wall to dismantle their artillery!',
-    deck: [
-      { type: 'shield', col: 1, row: 0 },
-      { type: 'shield', col: 2, row: 0 },
-      { type: 'shield', col: 3, row: 0 },
-      { type: 'barricade', col: 0, row: 1 },
-      { type: 'bomber', col: 1, row: 2 },
-      { type: 'cannon', col: 2, row: 2 },
-      { type: 'bomber', col: 3, row: 2 },
-      { type: 'cabin', col: 2, row: 3 }
-    ],
-    rails: [
-      { edge: 'left', index: 2 },
-      { edge: 'right', index: 2 },
-      { edge: 'rear', index: 1 },
-      { edge: 'rear', index: 2 }
-    ],
-    ram: { col: 2 }
   },
   {
     // Stage 8: Grand Admiral's Armada (880g Final Boss!)
@@ -240,15 +235,15 @@ export const PRESETS: PresetRaft[] = [
   }
 ];
 
-// Starter formation using ONLY starter-unlocked components (320g spent, 380g left to customize)
+// Starter formation using ONLY starter-unlocked components (310g spent, 390g left to customize)
 export const DEFAULT_PLAYER_RAFT: RaftBuild = {
   name: 'My First Raft',
   deck: [
     { type: 'swordsman', col: 1, row: 0 },
     { type: 'swordsman', col: 2, row: 0 },
     { type: 'swordsman', col: 3, row: 0 },
-    { type: 'barricade', col: 2, row: 1 },
-    { type: 'archer', col: 2, row: 2 },
+    { type: 'swordsman', col: 2, row: 1 },
+    { type: 'barricade', col: 0, row: 1 },
     { type: 'cabin', col: 2, row: 3 }
   ],
   rails: [],

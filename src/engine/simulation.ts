@@ -363,6 +363,9 @@ export class RaftSimulation {
       let bonus = 0;
       if (e.supportRaft === attacker.team) bonus += 2.2; // Defend own raft against boarders!
       if (!isRanged && dist < 1.3) bonus += 1.2;
+      // Prioritize finishing off wounded / lowest-HP enemies first (especially sharp for Archers)
+      const missingHpRatio = 1 - e.hp / Math.max(1, e.maxHp);
+      bonus += missingHpRatio * (attacker.type === 'archer' ? 2.6 : 1.4);
       cands.push({
         kind: 'soldier',
         id: e.id,

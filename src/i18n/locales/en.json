@@ -252,39 +252,39 @@
   },
   "presets": {
     "boarding-rush": {
-      "name": "Novice Deckhands",
+      "name": "Acorn Volley",
       "difficulty": "Starter",
-      "tagline": "A scrappy starter crew of Swordsmen and Archers — perfect for learning the ropes!"
+      "tagline": "Acorn Archers firing across the water — rush aboard with Swordsmen to unlock Archers!"
     },
     "battering-ram": {
       "name": "Shield Wall Vanguard",
       "difficulty": "Vanguard",
-      "tagline": "Twin Shield Bearers block arrows while Archers rain fire from behind!"
+      "tagline": "Twin Pudding Shields soaking up arrows — break their flanks to unlock Shield Bearers!"
     },
     "artillery-fortress": {
-      "name": "Iron Prow Chargers",
+      "name": "Iron Prow Ram",
       "difficulty": "Impact",
-      "tagline": "A prow Battering Ram backed by Twin Knights and Shields charging across!"
+      "tagline": "A heavy Battering Ram rattling your Cabin on every clash — survive to unlock the Ram!"
     },
     "blast-trap": {
-      "name": "All-Bomber Frenzy",
-      "difficulty": "Chaos",
-      "tagline": "Pure gunpowder chaos! Four Bombers behind Walls lobbing blasts to launch everyone overboard!"
+      "name": "Royal Cavalry",
+      "difficulty": "Charge",
+      "tagline": "Three Pony Knights charging across on impact to bowl your crew into the sea!"
     },
     "heavy-phalanx": {
-      "name": "Royal Cannon Battery",
-      "difficulty": "Firepower",
-      "tagline": "Twin recoil-braced Cannons and Archers pounding your deck across open water!"
+      "name": "All-Bomber Frenzy",
+      "difficulty": "Chaos",
+      "tagline": "Pure gunpowder chaos! Four Popcorn Bombers lobbing blasts over walls — beat them to unlock Bombers!"
     },
     "corner-citadel": {
-      "name": "Shadow Clan Ambush",
-      "difficulty": "Ambush",
-      "tagline": "Three Shadow Ninjas vault over your front wall on clash while Shields & Twin Bombers hold their deck!"
+      "name": "Royal Cannon Battery",
+      "difficulty": "Firepower",
+      "tagline": "Twin recoil-braced Dumpling Cannons pounding your deck — sink them to unlock Cannons!"
     },
     "storm-raiders": {
-      "name": "Siege Juggernaut",
-      "difficulty": "Elite",
-      "tagline": "An armored triple-Shield fortress backed by Twin Bombers, a center Cannon, and a Ram!"
+      "name": "Shadow Clan Ambush",
+      "difficulty": "Ambush",
+      "tagline": "Three Shadow Ninjas vault over your front wall on clash — survive to unlock Ninjas!"
     },
     "admirals-flagship": {
       "name": "Admiral's Armada",

@@ -7,6 +7,7 @@ import { getOpponentDisplayName, translateOutcomeReason, useTranslation } from '
 import { RaftBattleRenderer } from '../../renderer/raftRenderer.ts';
 import type { OpponentSource, RaftBuild, RaftCyclePhase, SimEvent, SimResult } from '../../engine/types.ts';
 import { IconPause, IconPlay, IconReplay, IconShare, IconSkip, IconSound } from '../components/Icons.tsx';
+import { MascotIcon } from '../components/MascotIcon.tsx';
 
 interface BattleScreenProps {
   battleKey: number;
@@ -367,53 +368,60 @@ export function BattleScreen({
                   : t('battle.draw')}
             </h2>
             <p className="outcome-reason">{translateOutcomeReason(hud.result, t)}</p>
+
             {hud.result.winner === 'team0' &&
               opponent.kind === 'preset' &&
-              opponent.data.unlocksComponent && (
-                <div className="outcome-unlock-banner" id="outcome-unlock-banner">
-                  🔓{' '}
-                  {t('battle.unlockedBanner', {
-                    name: t(`components.${opponent.data.unlocksComponent}.name`, {
-                      defaultValue: COMPONENTS[opponent.data.unlocksComponent].name
-                    }),
-                    defaultValue: `Unlocked: ${COMPONENTS[opponent.data.unlocksComponent].name}!`
-                  })}
-                </div>
-              )}
+              opponent.data.unlocksComponent && (() => {
+                const unlockType = opponent.data.unlocksComponent;
+                const spec = COMPONENTS[unlockType];
+                return (
+                  <div className="unlock-showcase" id="outcome-unlock-banner">
+                    <div className="unlock-showcase-kicker">
+                      ✨ {t('battle.newCrewUnlocked', { defaultValue: 'NEW UNIT UNLOCKED!' })} ✨
+                    </div>
+                    <div className="unlock-showcase-body">
+                      <div className="unlock-mascot-burst">
+                        <MascotIcon type={unlockType} size={58} team={0} />
+                      </div>
+                      <div className="unlock-showcase-info">
+                        <strong className="unlock-showcase-name">
+                          {t(`components.${unlockType}.name`, { defaultValue: spec.name })}
+                        </strong>
+                        <span className="unlock-showcase-role">
+                          {t(`components.${unlockType}.roleTag`, { defaultValue: spec.roleTag })}
+                        </span>
+                        <p className="unlock-showcase-hint">
+                          {t(`components.${unlockType}.uiHint`, { defaultValue: spec.uiHint })}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
 
-            <table className="duel-stats">
-              <thead>
-                <tr>
-                  <th />
-                  <th scope="col">{t('common.you')}</th>
-                  <th scope="col">{getOpponentDisplayName(opponent, t)}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">{t('battle.cabinHp')}</th>
-                  <td>{hud.result.cabinHp[0]}</td>
-                  <td>{hud.result.cabinHp[1]}</td>
-                </tr>
-                {previousResult && (
-                  <tr className="previous-hp">
-                    <th scope="row">{t('battle.previousHp')}</th>
-                    <td>{previousResult.cabinHp[0]}</td>
-                    <td>{previousResult.cabinHp[1]}</td>
-                  </tr>
-                )}
-                <tr>
-                  <th scope="row">{t('battle.overboard')}</th>
-                  <td>{hud.result.overboardCount[0]}</td>
-                  <td>{hud.result.overboardCount[1]}</td>
-                </tr>
-                <tr>
-                  <th scope="row">{t('battle.survivors')}</th>
-                  <td>{hud.result.aliveSoldiers[0]}</td>
-                  <td>{hud.result.aliveSoldiers[1]}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="outcome-versus-pills">
+              <div className="outcome-crest blue">
+                <span className="crest-name">{t('common.you')}</span>
+                <div className="crest-bar">
+                  <div
+                    className="crest-fill blue"
+                    style={{ width: `${Math.max(0, Math.min(100, (hud.result.cabinHp[0] / hud.blueMax) * 100))}%` }}
+                  />
+                </div>
+                <strong className="crest-hp">♥ {hud.result.cabinHp[0]}</strong>
+              </div>
+              <span className="outcome-vs-badge">VS</span>
+              <div className="outcome-crest red">
+                <span className="crest-name">{getOpponentDisplayName(opponent, t)}</span>
+                <div className="crest-bar">
+                  <div
+                    className="crest-fill red"
+                    style={{ width: `${Math.max(0, Math.min(100, (hud.result.cabinHp[1] / hud.redMax) * 100))}%` }}
+                  />
+                </div>
+                <strong className="crest-hp">♥ {hud.result.cabinHp[1]}</strong>
+              </div>
+            </div>
 
             <div className="outcome-actions">
               {hud.result.winner === 'team0' && hasNextStage && (
