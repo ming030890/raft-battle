@@ -76,8 +76,8 @@ export function soldierToTacticalRole(type: string): TacticalRole {
 // vs strict-order baseline, strictly blind to enemy unit types and respecting Wall/Reach/Boarder guardrails.
 // Feature order: [distNorm, hpRatio, absHpNorm, isBoarder, nearOpenEdge, clusterNorm, isCabin]
 export const DEFAULT_TACTICAL_WEIGHTS: TacticalNetWeights = {
-  melee:  [-1.004, -0.184,  0.036, 1.593, 0.934, -0.512, -0.200],
-  archer: [-0.400, -1.300, -1.273, 2.054, 0.217, -0.399, -1.061],
-  bomber: [-0.322, -0.400,  0.137, 0.713, 1.259,  1.600, -0.055],
-  cannon: [-0.800, -0.863, -0.184, 1.300, 0.800,  1.200, -0.200]
+  melee:  [-1.119, -0.734, -0.405, 1.229,  0.800, -0.169, -0.318],
+  archer: [-0.400, -1.185, -1.470, 2.126, -0.409,  0.219, -1.061],
+  bomber: [-0.400, -0.400, -0.100, 0.800,  0.700,  1.600, -0.300],
+  cannon: [-0.738, -1.001, -0.020, 1.311,  0.907,  1.409, -0.200]
 };

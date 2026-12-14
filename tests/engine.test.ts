@@ -401,7 +401,7 @@ test('Every campaign stage (1..8) is winnable with a legal 700g build using only
     'TR1-AQgD_0BEqLBhpYYDAxESZA', // Stage 5 (+ knight) -> unlocks Bomber
     'TR1-AQkA_2hMcIWprTGGA18', // Stage 6 (+ bomber) -> unlocks Cannon
     'TR1-AQgB_0CkaKxQSeoHCjE', // Stage 7 (+ cannon) -> unlocks Ninja
-    'TR1-AQgC_6BkqGywBopHABNq' // Stage 8 (full roster Boss)
+    'TR1-AQkA_4BkrEGtRm4LT0g' // Stage 8 (full roster Boss)
   ];
 
   const beaten = new Set<string>();
