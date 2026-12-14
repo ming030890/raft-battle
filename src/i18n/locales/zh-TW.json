@@ -290,6 +290,16 @@
       "name": "提督旗艦",
       "difficulty": "頭目",
       "tagline": "全套王牌上陣：撞角、盾兵、騎士、炸彈兵，還有護欄大砲！"
+    },
+    "iron-citadel": {
+      "name": "鐵壁要塞",
+      "difficulty": "要塞",
+      "tagline": "木牆與雙火砲組成的鋼鐵防線，正面強攻必敗——想辦法越過城牆！"
+    },
+    "shoguns-dreadnought": {
+      "name": "將軍無畏艦",
+      "difficulty": "傳說",
+      "tagline": "經過演算進化的1040金終極戰艦，碾壓一切單一兵種流——唯有精妙混編克制方能取勝！"
     }
   },
   "settings": {

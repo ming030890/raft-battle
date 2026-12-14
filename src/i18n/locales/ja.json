@@ -290,6 +290,16 @@
       "name": "提督の旗艦",
       "difficulty": "ボス",
       "tagline": "全部乗せの最強艦！衝角・盾・騎士・爆弾兵、さらに柵付き大砲まで！"
+    },
+    "iron-citadel": {
+      "name": "鉄壁の要塞",
+      "difficulty": "要塞",
+      "tagline": "バリケードと二門の大砲が正面突撃を粉砕する——壁を越える策を見つけ出せ！"
+    },
+    "shoguns-dreadnought": {
+      "name": "将軍の弩級艦",
+      "difficulty": "伝説",
+      "tagline": "進化計算で生まれた1040Gの最終艦。単一編成を全滅させる最強の敵を混成戦術で打ち破れ！"
     }
   },
   "settings": {

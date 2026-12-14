@@ -290,6 +290,16 @@
       "name": "Admiral's Armada",
       "difficulty": "Boss",
       "tagline": "The over-budget final boss! Ram, Shields, Knight, Twin Ninjas, Bomber & braced Cannon!"
+    },
+    "iron-citadel": {
+      "name": "Iron Citadel",
+      "difficulty": "Fortress",
+      "tagline": "A walled cannon fortress that crushes frontal charges — find a way over the barricades!"
+    },
+    "shoguns-dreadnought": {
+      "name": "Shogun's Dreadnought",
+      "difficulty": "Legend",
+      "tagline": "A CLI-evolved 1040g juggernaut that crushes every mono-spam build — only true combined-arms counters win!"
     }
   },
   "settings": {

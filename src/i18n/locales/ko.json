@@ -290,6 +290,16 @@
       "name": "제독의 기함",
       "difficulty": "보스",
       "tagline": "모든 전술 총출동: 충각, 방패, 기사, 폭탄병, 그리고 난간 대포까지!"
+    },
+    "iron-citadel": {
+      "name": "철벽 요새",
+      "difficulty": "요새",
+      "tagline": "방벽과 쌍포가 정면 돌격을 분쇄합니다 — 벽을 뛰어넘을 전략을 찾으세요!"
+    },
+    "shoguns-dreadnought": {
+      "name": "쇼군의 드레드노트",
+      "difficulty": "전설",
+      "tagline": "진화 알고리즘으로 완성된 1040G 최종 보스! 단일 병종을 모두 분쇄하니 완벽한 조합으로 맞서세요!"
     }
   },
   "settings": {

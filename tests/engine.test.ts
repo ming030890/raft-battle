@@ -32,8 +32,8 @@ function simpleRaft(
   };
 }
 
-test('All 8 rival raft presets validate with open boarding routes and progressive unlock rewards', () => {
-  assert.equal(PRESETS.length, 8);
+test('All 10 rival raft presets validate with open boarding routes and progressive unlock rewards', () => {
+  assert.equal(PRESETS.length, 10);
   for (let i = 0; i < PRESETS.length; i++) {
     const p = PRESETS[i];
     assert.equal(p.stage, i + 1);
@@ -389,10 +389,10 @@ test('Shadow Ninja vaults over front Barricades on collision, stage unlocks prog
   assert.equal(ws.build.deck.length, DEFAULT_PLAYER_RAFT.deck.length);
 });
 
-test('Every campaign stage (1..8) is winnable with a legal 700g build using only units unlocked up to that stage', async () => {
+test('Every campaign stage (1..10) is winnable with a legal 700g build using only units unlocked up to that stage', async () => {
   const { getUnlockedComponents } = await import('../src/engine/presets.ts');
 
-  // Verified CLI winning builds for Stages 1..8 (each strictly <= 700g and using only components unlocked by that stage)
+  // Verified CLI winning builds for Stages 1..10 (each strictly <= 700g and using only components unlocked by that stage)
   const winningCodes = [
     'TR1-AQsA_0BESExQQUVJTTESaA', // Stage 1 (starter only: Swordsmen + Wall) -> unlocks Archer
     'TR1-AQ0A_yAkLDAhhU2RhoqOkguH', // Stage 2 (+ archer) -> unlocks Shield
@@ -401,7 +401,9 @@ test('Every campaign stage (1..8) is winnable with a legal 700g build using only
     'TR1-AQgD_0BEqLBhpYYDAxESZA', // Stage 5 (+ knight) -> unlocks Bomber
     'TR1-AQkA_2hMcIWprTGGA18', // Stage 6 (+ bomber) -> unlocks Cannon
     'TR1-AQgB_0CkaKxQSeoHCjE', // Stage 7 (+ cannon) -> unlocks Ninja
-    'TR1-AQkA_4BkrEGtRm4LT0g' // Stage 8 (full roster Boss)
+    'TR1-AQkA_4BkrEGtRm4LT0g', // Stage 8 (880g Boss I)
+    'TR2-AggA_wgACAQICAgMCBAIBQgNAAsk', // Stage 9 (750g Iron Citadel — beaten by Shadow Ninjas vaulting the walls!)
+    'TR2-AgkB_wgEAQgBDAMQAgUHDQYRBA4ACxOk' // Stage 10 (1040g Shogun's Dreadnought — beaten by 680g combined-arms counter!)
   ];
 
   const beaten = new Set<string>();

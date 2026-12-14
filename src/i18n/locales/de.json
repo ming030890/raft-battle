@@ -290,6 +290,16 @@
       "name": "Admirals-Flaggschiff",
       "difficulty": "Boss",
       "tagline": "Das volle Programm: Ramme, Schild, Ritter, Bomber und eine abgestützte Kanone!"
+    },
+    "iron-citadel": {
+      "name": "Eisen-Zitadelle",
+      "difficulty": "Festung",
+      "tagline": "Eine verbarrikadierte Kanonenfestung, die Frontalangriffe zerschmettert — finde einen Weg über die Mauern!"
+    },
+    "shoguns-dreadnought": {
+      "name": "Shogun-Dreadnought",
+      "difficulty": "Legende",
+      "tagline": "Ein evolviertes 1040g-Flaggschiff, das jede Mono-Armee schlägt — nur echte Kombi-Taktik gewinnt!"
     }
   },
   "settings": {

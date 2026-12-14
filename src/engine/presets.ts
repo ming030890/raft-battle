@@ -232,6 +232,67 @@ export const PRESETS: PresetRaft[] = [
       { edge: 'rear', index: 3 }
     ],
     ram: { col: 2 }
+  },
+  {
+    // Stage 9: Iron Citadel (750g Fortress Puzzle Boss!)
+    // 2× shield (180) + 3× barricade (90) + 2× cannon (280) + 2× archer (160) + 2× rail (40) = 750g
+    id: 'iron-citadel',
+    stage: 9,
+    name: 'Iron Citadel',
+    author: 'Bastion Wardens',
+    difficulty: 'Fortress',
+    stars: 5,
+    allowOverBudget: true,
+    tagline: 'A walled cannon fortress that crushes frontal charges — find a way over the barricades!',
+    tip: 'Frontal rushes stall on the 3 center Walls while twin Cannons fire — Shadow Ninjas vault straight over!',
+    deck: [
+      { type: 'shield', col: 0, row: 0 },
+      { type: 'barricade', col: 1, row: 0 },
+      { type: 'barricade', col: 2, row: 0 },
+      { type: 'barricade', col: 3, row: 0 },
+      { type: 'shield', col: 4, row: 0 },
+      { type: 'archer', col: 0, row: 2 },
+      { type: 'cannon', col: 1, row: 2 },
+      { type: 'cannon', col: 3, row: 2 },
+      { type: 'archer', col: 4, row: 2 },
+      { type: 'cabin', col: 2, row: 3 }
+    ],
+    rails: [
+      { edge: 'rear', index: 1 },
+      { edge: 'rear', index: 3 }
+    ],
+    ram: null
+  },
+  {
+    // Stage 10: Shogun's Dreadnought (1040g CLI-Evolved Grandmaster Final Boss!)
+    // 1× knight (110) + 2× ninja (200) + 1× swordsman (70) + 3× archer (240) + 2× bomber (240) + 1× cannon (140) + 2× rail (40) = 1040g
+    id: 'shoguns-dreadnought',
+    stage: 10,
+    name: "Shogun's Dreadnought",
+    author: 'Grandmaster AI',
+    difficulty: 'Legend',
+    stars: 5,
+    allowOverBudget: true,
+    tagline: 'A CLI-evolved 1040g juggernaut that crushes every mono-spam build — only true combined-arms counters win!',
+    tip: 'Pure spam fails here! Mix Walls, a frontline Shield/Ninja, and braced Artillery to break its crossfire.',
+    deck: [
+      { type: 'swordsman', col: 0, row: 0 },
+      { type: 'knight', col: 2, row: 0 },
+      { type: 'ninja', col: 3, row: 0 },
+      { type: 'ninja', col: 0, row: 1 },
+      { type: 'bomber', col: 2, row: 1 },
+      { type: 'archer', col: 4, row: 1 },
+      { type: 'archer', col: 0, row: 2 },
+      { type: 'cannon', col: 1, row: 2 },
+      { type: 'archer', col: 2, row: 2 },
+      { type: 'bomber', col: 3, row: 2 },
+      { type: 'cabin', col: 2, row: 3 }
+    ],
+    rails: [
+      { edge: 'right', index: 1 },
+      { edge: 'rear', index: 1 }
+    ],
+    ram: null
   }
 ];
 
